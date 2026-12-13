@@ -712,7 +712,7 @@ public class FragmentOptionsConnection extends FragmentBase implements SharedPre
 
                     @Override
                     protected void onException(Bundle args, Throwable ex) {
-                        Log.unexpectedError(getParentFragment(), ex);
+                        Log.unexpectedError(FragmentOptionsConnection.this, ex);
                     }
                 }.execute(FragmentOptionsConnection.this, args, "connection:check");
             }

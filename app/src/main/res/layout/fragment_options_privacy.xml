@@ -75,7 +75,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swConfirmLinks"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -100,7 +100,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/swConfirmLinks" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swSanitizeLinks"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -126,7 +126,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/swSanitizeLinks" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swAdguard"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -173,7 +173,7 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/btnAdguard" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swAdguardAutoUpdate"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -185,7 +185,7 @@
                     app:layout_constraintTop_toBottomOf="@id/tvAdguardTime"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swCheckLinksDbl"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -197,7 +197,7 @@
                     app:layout_constraintTop_toBottomOf="@id/swAdguardAutoUpdate"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swConfirmFiles"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -209,7 +209,7 @@
                     app:layout_constraintTop_toBottomOf="@id/swCheckLinksDbl"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swConfirmImages"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -234,7 +234,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/swConfirmImages" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swAskImages"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -247,7 +247,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/tvConfirmImagesHint"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swHtmlImages"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -258,7 +258,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/swAskImages"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swConfirmHtml"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -283,7 +283,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/swConfirmHtml" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swAskHtml"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -296,7 +296,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/tvConfirmHtmlHint"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swDisableTracking"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -381,7 +381,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvBiometricsTimeout" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swAutoLock"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -394,7 +394,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/spBiometricsTimeout"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swAutoLockNav"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -444,7 +444,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swClientId"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -479,7 +479,7 @@
                     app:layout_constraintTop_toBottomOf="@id/tvClientId"
                     app:srcCompat="@drawable/twotone_info_24" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swHideTimeZone"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -491,7 +491,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/ibClientId"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swDisplayHidden"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -515,7 +515,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/swDisplayHidden" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swIncognitoKeyboard"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -536,7 +536,7 @@
                     app:layout_constraintTop_toBottomOf="@id/swIncognitoKeyboard"
                     app:srcCompat="@drawable/twotone_info_24" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swSecure"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -559,7 +559,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/swSecure" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swGenericUserAgent"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -595,7 +595,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvGenericUserAgent" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swSafeBrowsing"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -629,7 +629,7 @@
                     app:layout_constraintTop_toBottomOf="@id/tvSafeBrowsingHint"
                     app:srcCompat="@drawable/twotone_info_24" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swLoadEmoji"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -699,7 +699,7 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/btnDisconnectBlacklist" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swDisconnectAutoUpdate"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -712,7 +712,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/tvDisconnectBlacklistTime"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swDisconnectLinks"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -725,7 +725,7 @@
                     app:layout_constraintTop_toBottomOf="@+id/swDisconnectAutoUpdate"
                     app:switchPadding="12dp" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swDisconnectImages"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -784,7 +784,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/btnClearAll" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swMnemonic"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

@@ -171,6 +171,7 @@ public class FragmentSetup extends FragmentBase implements SharedPreferences.OnS
     private Drawable done;
 
     private boolean manual = false;
+    private boolean revealExtra;
 
     private static final String GRAPH_SCOPE_READ_CONTACTS = "https://graph.microsoft.com/Contacts.Read";
 
@@ -553,7 +554,7 @@ public class FragmentSetup extends FragmentBase implements SharedPreferences.OnS
             public void onClick(View v) {
                 FragmentActivity activity = getActivity();
                 if (activity instanceof ActivitySetup)
-                    ((ActivitySetup) activity).onExit();
+                    ((ActivitySetup) activity).closeSettings();
                 else
                     ((FragmentBase) getParentFragment()).finish();
             }
@@ -720,7 +721,8 @@ public class FragmentSetup extends FragmentBase implements SharedPreferences.OnS
         ibExtra.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                boolean setup_extra = !prefs.getBoolean("setup_extra", false);
+                boolean setup_extra = !(revealExtra || prefs.getBoolean("setup_extra", false));
+                revealExtra = false;
                 prefs.edit().putBoolean("setup_extra", setup_extra).apply();
                 updateExtra();
                 if (setup_extra)
@@ -941,30 +943,6 @@ public class FragmentSetup extends FragmentBase implements SharedPreferences.OnS
         final DB db = DB.getInstance(getContext());
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
 
-        // Create outbox
-        new SimpleTask<Void>() {
-            @Override
-            protected Void onExecute(Context context, Bundle args) {
-                DB db = DB.getInstance(context);
-                try {
-                    db.beginTransaction();
-
-                    EntityFolder.getOutbox(context);
-
-                    db.setTransactionSuccessful();
-                } finally {
-                    db.endTransaction();
-                }
-
-                return null;
-            }
-
-            @Override
-            protected void onException(Bundle args, Throwable ex) {
-                Log.unexpectedError(getParentFragmentManager(), ex);
-            }
-        }.execute(this, new Bundle(), "outbox:create");
-
         db.account().liveSynchronizingAccounts().observe(getViewLifecycleOwner(), new Observer<List<EntityAccount>>() {
             private boolean done = false;
 
@@ -1108,7 +1086,7 @@ public class FragmentSetup extends FragmentBase implements SharedPreferences.OnS
 
     private void updateExtra() {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
-        boolean setup_extra = prefs.getBoolean("setup_extra", false);
+        boolean setup_extra = revealExtra || prefs.getBoolean("setup_extra", false);
         ibExtra.setImageLevel(setup_extra ? 0 /* less */ : 1 /* more */);
 
         grpSupport.setVisibility(setup_extra &&
@@ -1118,15 +1096,14 @@ public class FragmentSetup extends FragmentBase implements SharedPreferences.OnS
         grpExtra.setVisibility(setup_extra ? View.VISIBLE : View.GONE);
     }
 
-    void prepareSearch() {
-        try {
+    void prepareSearch(int option) {
+        if (option == R.id.tvManual || cardManual.findViewById(option) != null) {
             manual = true;
             updateManual();
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
-            prefs.edit().putBoolean("setup_extra", true).apply();
+        }
+        if (cardExtra.findViewById(option) != null) {
+            revealExtra = true;
             updateExtra();
-        } catch (Throwable ex) {
-            Log.e(ex);
         }
     }
 

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_drawer_title">Mail navigation</string>
+    <string name="redesign_drawer_pinned">Pinned</string>
+    <string name="redesign_drawer_unpinned">Unpinned</string>
+    <string name="redesign_drawer_open">Open mail navigation</string>
+    <string name="redesign_drawer_close">Close mail navigation</string>
+    <string name="redesign_drawer_folders">All-account folders</string>
+    <string name="redesign_drawer_saved_searches">Saved searches</string>
+    <string name="redesign_drawer_tools">Mail tools</string>
+    <string name="redesign_drawer_support">Help and app info</string>
+    <string name="redesign_drawer_inbox_count">%1$s, %2$s unread</string>
+    <string name="redesign_drawer_inbox_new">%1$s, new unread mail</string>
+    <string name="redesign_drawer_inbox_total">%1$s, %2$s total</string>
+    <string name="redesign_drawer_inbox_display_total">%1$s · %2$s</string>
+
+    <style name="Redesign.Drawer.IconButton" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+
+    <style name="Redesign.Drawer.Control" parent="Redesign.Drawer.IconButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="Redesign.Drawer.Compose" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconPadding">12dp</item>
+        <item name="iconGravity">start</item>
+    </style>
+
+    <style name="Redesign.Drawer.Destination" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="backgroundTint">@color/redesign_drawer_destination</item>
+        <item name="iconTint">?attr/colorOnSurface</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconPadding">12dp</item>
+        <item name="iconGravity">start</item>
+    </style>
+
+    <style name="Redesign.Drawer.Section" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textAppearance">@style/TextAppearance.Material3.TitleSmall</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Redesign.Drawer.Divider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:background">?attr/colorSeparator</item>
+    </style>
+
+    <style name="Redesign.Drawer.List" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:animateLayoutChanges">false</item>
+        <item name="android:nestedScrollingEnabled">false</item>
+    </style>
+</resources>

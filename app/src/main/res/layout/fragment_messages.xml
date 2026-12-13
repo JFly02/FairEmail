@@ -373,10 +373,12 @@
 
             <eu.faircode.email.ViewTextDelayed
                 android:id="@+id/tvNoEmail"
+                android:gravity="center"
+                android:paddingHorizontal="24dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/title_no_messages"
-                android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                 app:layout_constraintBottom_toBottomOf="@+id/rvMessage"
                 app:layout_constraintEnd_toEndOf="@+id/rvMessage"
                 app:layout_constraintStart_toStartOf="@+id/rvMessage"
@@ -390,7 +392,7 @@
                 android:drawablePadding="3dp"
                 android:drawableTint="?attr/colorAccent"
                 android:text="@string/title_filters_active"
-                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
                 app:layout_constraintEnd_toEndOf="@+id/rvMessage"
                 app:layout_constraintStart_toStartOf="@+id/rvMessage"
                 app:layout_constraintTop_toBottomOf="@+id/tvNoEmail" />
@@ -440,11 +442,11 @@
                 android:layout_gravity="end|bottom"
                 android:layout_margin="@dimen/fab_padding"
                 android:contentDescription="@string/title_reply"
-                app:backgroundTint="?attr/colorFabBackground"
+                app:backgroundTint="?attr/colorSecondaryContainer"
                 app:layout_constraintBottom_toTopOf="@+id/sbThread"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:srcCompat="@drawable/twotone_reply_24_options"
-                app:tint="?attr/colorFabForeground" />
+                app:tint="?attr/colorOnSecondaryContainer" />
 
             <ImageButton
                 android:id="@+id/ibDown"
@@ -587,10 +589,10 @@
             <com.google.android.material.bottomnavigation.BottomNavigationView
                 android:id="@+id/bottom_navigation"
                 android:layout_width="match_parent"
-                android:layout_height="36dp"
-                android:background="?attr/colorPrimary"
-                app:itemIconTint="@color/action_foreground"
-                app:itemTextColor="@color/action_foreground"
+                android:layout_height="48dp"
+                android:background="?attr/colorSurfaceContainer"
+                app:itemIconTint="@color/mail_action_tint"
+                app:itemTextColor="@color/mail_action_tint"
                 app:labelVisibilityMode="unlabeled"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -692,9 +694,9 @@
         android:layout_marginBottom="90dp"
         android:contentDescription="@string/title_more"
         android:tooltipText="@string/title_more"
-        app:backgroundTint="?attr/colorFabBackground"
+        app:backgroundTint="?attr/colorSecondaryContainer"
         app:srcCompat="@drawable/twotone_format_list_bulleted_24"
-        app:tint="?attr/colorFabForeground" />
+        app:tint="?attr/colorOnSecondaryContainer" />
 
     <TextView
         android:id="@+id/tvSelectedCount"
@@ -1010,9 +1012,9 @@
         android:layout_margin="@dimen/fab_padding"
         android:contentDescription="@string/title_search_server"
         android:tooltipText="@string/title_search_server"
-        app:backgroundTint="?attr/colorFabBackground"
+        app:backgroundTint="?attr/colorSecondaryContainer"
         app:srcCompat="@drawable/twotone_youtube_searched_for_24"
-        app:tint="?attr/colorFabForeground" />
+        app:tint="?attr/colorOnSecondaryContainer" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabCompose"
@@ -1021,9 +1023,9 @@
         android:layout_gravity="end|bottom"
         android:layout_margin="@dimen/fab_padding"
         android:contentDescription="@string/title_compose"
-        app:backgroundTint="?attr/colorFabBackground"
+        app:backgroundTint="?attr/colorPrimaryContainer"
         app:srcCompat="@drawable/twotone_edit_24"
-        app:tint="?attr/colorFabForeground"
+        app:tint="?attr/colorOnPrimaryContainer"
         app:tooltipText="@string/title_compose" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton

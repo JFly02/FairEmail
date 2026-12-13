@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_settings_search">Search settings</string>
+    <string name="redesign_settings_no_matches">No settings found. Try a different search.</string>
+    <string name="redesign_settings_add_account">Add an email account</string>
+    <string name="redesign_settings_add_account_description">Choose your email provider and sign in</string>
+    <string name="redesign_settings_support">Help and information</string>
+    <string name="redesign_settings_support_description">Help articles, troubleshooting, and app information</string>
+    <string name="redesign_settings_help_center">Help articles</string>
+    <string name="redesign_settings_privacy_policy">Privacy policy</string>
+    <string name="redesign_settings_log">Activity log</string>
+    <string name="redesign_settings_billing">Pro features and activation</string>
+    <string name="redesign_settings_search_unavailable">This setting is unavailable in the current setup.</string>
+    <string name="redesign_settings_account_setup">Account setup</string>
+    <string name="redesign_settings_more_setup">More setup options</string>
+    <string name="redesign_settings_sync_backup">Sync backup now</string>
+    <string name="redesign_settings_open_provider">Open encryption provider</string>
+    <string name="redesign_settings_update_notifications">App update notifications</string>
+    <string name="redesign_settings_restart">Restart app</string>
+</resources>

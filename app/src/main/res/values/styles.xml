@@ -27,7 +27,13 @@
     <attr name="colorInfoBackground" format="reference" />
     <attr name="activatableItemBackground" format="reference" />
 
-    <style name="AppThemeBaseLight" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="AppThemeBaseLight" parent="Theme.Material3Expressive.Light.NoActionBar">
+        <item name="colorSurface">#F9F9FF</item>
+        <item name="colorSurfaceContainer">#EDEFF8</item>
+        <item name="colorOnSurface">#191C24</item>
+        <item name="colorOnSurfaceVariant">#444753</item>
+        <item name="colorSecondary">#435D94</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
         <item name="themeName">light</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="s">
@@ -78,7 +84,7 @@
         <item name="colorDrawerText">@color/lightColorDrawerText</item>
         <item name="colorDrawerBackground">@color/lightColorDrawerBackground</item>
 
-        <item name="colorCardBackground">@color/lightColorCardBackground</item>
+        <item name="colorCardBackground">?attr/colorSurface</item>
 
         <item name="colorActionForeground">@color/lightActionForeground</item>
         <item name="colorActionForegroundDisabled">@color/lightActionForegroundDisabled</item>
@@ -102,7 +108,13 @@
         <item name="viewInflaterClass">eu.faircode.email.AppCompatViewInflaterEx</item>
     </style>
 
-    <style name="AppThemeBaseDark" parent="Theme.AppCompat.NoActionBar">
+    <style name="AppThemeBaseDark" parent="Theme.Material3Expressive.Dark.NoActionBar">
+        <item name="colorSurface">#111319</item>
+        <item name="colorSurfaceContainer">#20232E</item>
+        <item name="colorOnSurface">#E2E4EE</item>
+        <item name="colorOnSurfaceVariant">#C4C7D3</item>
+        <item name="colorSecondary">#ACC7FF</item>
+        <item name="colorOnSecondary">#092B60</item>
         <item name="themeName">dark</item>
         <item name="isLightTheme">false</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
@@ -152,7 +164,7 @@
         <item name="colorDrawerText">@color/darkColorDrawerText</item>
         <item name="colorDrawerBackground">@color/darkColorDrawerBackground</item>
 
-        <item name="colorCardBackground">@color/darkColorCardBackground</item>
+        <item name="colorCardBackground">?attr/colorSurface</item>
 
         <item name="colorActionForeground">@color/darkActionForeground</item>
         <item name="colorActionForegroundDisabled">@color/darkActionForegroundDisabled</item>

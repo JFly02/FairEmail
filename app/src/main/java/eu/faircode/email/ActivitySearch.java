@@ -27,7 +27,8 @@ import android.os.Bundle;
 import androidx.annotation.RequiresApi;
 
 public class ActivitySearch extends ActivityBase {
-    private static final String SEARCH_SCHEME = "eu.faircode.email.search";
+    private static final String SEARCH_SCHEME =
+            BuildConfig.APPLICATION_ID + ".search";
 
     @Override
     @RequiresApi(api = Build.VERSION_CODES.M)

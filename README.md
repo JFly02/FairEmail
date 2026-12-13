@@ -1,3 +1,22 @@
+# FairEmail Material
+
+An independent Android UI redesign of FairEmail, based on Marcel Bokhorst’s GPL-licensed mail client. The fork uses Material 3 Expressive, a task-based settings index with German and English search labels, and a mail menu organized around everyday actions.
+
+- [Redesign and navigation](docs/redesign-navigation.md)
+- [Inventory of the original menus and settings](docs/upstream-menu-inventory.md)
+
+Build a test APK with JDK 21, Android SDK 37.0, NDK 27.3.13750724 and CMake 3.22.1.
+
+```sh
+./gradlew :app:assembleGithubDebug
+```
+
+The test build has its own Android app ID and can be installed alongside upstream FairEmail. Its app data starts separately. OAuth providers whose registrations depend on the app ID, signing certificate, or callback URL need registrations for this fork. The upstream purchase and update services are designed for upstream releases.
+
+The original FairEmail project documentation and attribution follow below.
+
+---
+
 <img src="https://github.com/M66B/FairEmail/raw/master/images/banner7_long.png" />
 
 <p align="center">

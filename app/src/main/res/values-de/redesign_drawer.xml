@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_drawer_title">Mail-Navigation</string>
+    <string name="redesign_drawer_pinned">Angeheftet</string>
+    <string name="redesign_drawer_unpinned">Nicht angeheftet</string>
+    <string name="redesign_drawer_open">Mail-Navigation öffnen</string>
+    <string name="redesign_drawer_close">Mail-Navigation schließen</string>
+    <string name="redesign_drawer_folders">Kontoübergreifende Ordner</string>
+    <string name="redesign_drawer_saved_searches">Gespeicherte Suchen</string>
+    <string name="redesign_drawer_tools">Mail-Werkzeuge</string>
+    <string name="redesign_drawer_support">Hilfe und App-Info</string>
+    <string name="redesign_drawer_inbox_count">%1$s, %2$s ungelesen</string>
+    <string name="redesign_drawer_inbox_new">%1$s, neue ungelesene E-Mails</string>
+    <string name="redesign_drawer_inbox_total">%1$s, %2$s insgesamt</string>
+    <string name="redesign_drawer_inbox_display_total">%1$s · %2$s</string>
+</resources>

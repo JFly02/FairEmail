@@ -25,7 +25,7 @@
     <View
         android:id="@+id/paddingTop"
         android:layout_width="match_parent"
-        android:layout_height="3dp"
+        android:layout_height="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -165,7 +165,7 @@
         android:gravity="center_vertical"
         android:minHeight="24dp"
         android:text="From"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
         app:layout_constraintEnd_toStartOf="@+id/tvSize"
         app:layout_constraintStart_toEndOf="@id/ibEncrypted"
         app:layout_constraintTop_toBottomOf="@id/paddingTop" />
@@ -191,7 +191,7 @@
         android:gravity="center_vertical"
         android:maxLines="1"
         android:text="Time"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
+        android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
         app:layout_constraintBottom_toBottomOf="@+id/tvFrom"
         app:layout_constraintEnd_toStartOf="@+id/ibFlagged"
         app:layout_constraintTop_toBottomOf="@id/paddingTop" />
@@ -207,7 +207,7 @@
         android:maxLength="255"
         android:minHeight="24dp"
         android:text="Subject"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
         app:layout_constraintEnd_toStartOf="@+id/ibFlagged"
         app:layout_constraintStart_toEndOf="@id/ibAvatar"
         app:layout_constraintTop_toBottomOf="@id/tvFrom" />
@@ -397,7 +397,7 @@
         android:layout_marginEnd="6dp"
         android:ellipsize="end"
         android:text="Preview"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
+        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
         android:textStyle="italic"
         app:layout_constraintEnd_toStartOf="@+id/paddingEnd"
         app:layout_constraintStart_toEndOf="@id/paddingStart"

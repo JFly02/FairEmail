@@ -119,25 +119,26 @@ abstract class ActivityBase extends AppCompatActivity implements SharedPreferenc
         boolean edge_to_edge = prefs.getBoolean("edge_to_edge", false);
         boolean keyboard_margin = prefs.getBoolean("keyboard_margin", false);
 
-        int bnv_height = Helper.dp2pixels(this, 24 + 2 * 8); // icon size + 2 x margin
+        int bnv_height = Helper.dp2pixels(this, 48);
 
-        int colorPrimary = Helper.resolveColor(this, androidx.appcompat.R.attr.colorPrimary);
-        double lum = ColorUtils.calculateLuminance(colorPrimary);
+        int toolbarSurface = Helper.resolveColor(this, com.google.android.material.R.attr.colorSurface);
+        double lum = ColorUtils.calculateLuminance(toolbarSurface);
 
         LayoutInflater inflater = LayoutInflater.from(this);
         ViewGroup holder = (ViewGroup) inflater.inflate(lum > LUMINANCE_THRESHOLD
                         ? R.layout.toolbar_holder_light
                         : R.layout.toolbar_holder_dark,
                 null);
-        if (BuildConfig.DEBUG)
-            holder.setBackgroundColor(Color.RED);
 
         AppBarLayout appbar = holder.findViewById(R.id.appbar);
         Toolbar toolbar = holder.findViewById(R.id.toolbar);
         View placeholder = holder.findViewById(R.id.placeholder);
 
         ViewGroup.LayoutParams lp = toolbar.getLayoutParams();
-        lp.height = Helper.getActionBarHeight(this);
+        int textHeight = Math.round(android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, 44, getResources().getDisplayMetrics()));
+        int toolbarHeight = Math.max(Helper.getActionBarHeight(this), textHeight + Helper.dp2pixels(this, 12));
+        lp.height = toolbarHeight;
         toolbar.setLayoutParams(lp);
 
         toolbar.setPopupTheme(getThemeId());
@@ -183,15 +184,14 @@ abstract class ActivityBase extends AppCompatActivity implements SharedPreferenc
                 }
             });
 
-        int abh = Helper.getActionBarHeight(this);
         appbar.addOnOffsetChangedListener(new AppBarLayout.OnOffsetChangedListener() {
             @Override
             public void onOffsetChanged(AppBarLayout appBarLayout, int offset) {
                 try {
-                    view.setTranslationY(abh + offset);
+                    view.setTranslationY(toolbarHeight + offset);
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
-                    if (mlp.bottomMargin != abh + offset) {
-                        mlp.bottomMargin = abh + offset;
+                    if (mlp.bottomMargin != toolbarHeight + offset) {
+                        mlp.bottomMargin = toolbarHeight + offset;
                         view.setLayoutParams(mlp);
                     }
                 } catch (Throwable ex) {
@@ -303,11 +303,10 @@ abstract class ActivityBase extends AppCompatActivity implements SharedPreferenc
 
         super.setContentView(holder);
 
-        int colorPrimaryDark = Helper.resolveColor(this, androidx.appcompat.R.attr.colorPrimaryDark);
         view.post(new RunnableEx("setBackgroundColor") {
             @Override
             public void delegate() {
-                getWindow().getDecorView().setBackgroundColor(colorPrimaryDark);
+                getWindow().getDecorView().setBackgroundColor(toolbarSurface);
             }
         });
     }
@@ -355,7 +354,7 @@ abstract class ActivityBase extends AppCompatActivity implements SharedPreferenc
             EdgeToEdge.enable(this);
 
             boolean edge_to_edge = prefs.getBoolean("edge_to_edge", false);
-            int colorStatus = Helper.resolveColor(this, androidx.appcompat.R.attr.colorPrimary);
+            int colorStatus = Helper.resolveColor(this, com.google.android.material.R.attr.colorSurface);
             int colorNavigation = (edge_to_edge
                     ? (Helper.isDarkTheme(this) ? Color.BLACK : Color.WHITE) : colorStatus);
             double lumStatus = ColorUtils.calculateLuminance(colorStatus);

@@ -1385,7 +1385,7 @@ public class FragmentOptionsDisplay extends FragmentBase implements SharedPrefer
             }
         });
 
-        String theme = prefs.getString("theme", "blue_orange_system");
+        String theme = prefs.getString("theme", FragmentDialogTheme.getDefaultTheme());
         boolean bw = "black_and_white".equals(theme);
 
         swTextSeparators.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -1654,7 +1654,7 @@ public class FragmentOptionsDisplay extends FragmentBase implements SharedPrefer
             swDateTime.setChecked(prefs.getBoolean("date_time", false));
             swCategory.setChecked(prefs.getBoolean("group_category", false));
             swCards.setChecked(prefs.getBoolean("cards", true));
-            swBeige.setChecked(prefs.getBoolean("beige", true));
+            swBeige.setChecked(prefs.getBoolean("beige", false));
             swTabularBackground.setChecked(prefs.getBoolean("tabular_card_bg", false));
             swShadow.setChecked(prefs.getBoolean("shadow_unread", false));
             swShadowBorder.setChecked(prefs.getBoolean("shadow_border", true));

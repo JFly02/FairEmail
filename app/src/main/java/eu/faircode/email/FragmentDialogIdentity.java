@@ -43,8 +43,6 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -214,7 +212,7 @@ public class FragmentDialogIdentity extends FragmentDialogBase {
                 .create();
     }
 
-    static void onCompose(Context context, LifecycleOwner owner, FragmentManager manager, FloatingActionButton fabCompose, long account, long folder) {
+    static void onCompose(Context context, LifecycleOwner owner, FragmentManager manager, View composeButton, long account, long folder) {
         Bundle args = new Bundle();
         args.putLong("account", account);
         args.putLong("folder", folder);
@@ -222,12 +220,12 @@ public class FragmentDialogIdentity extends FragmentDialogBase {
         new SimpleTask<Boolean>() {
             @Override
             protected void onPreExecute(Bundle args) {
-                fabCompose.setEnabled(false);
+                composeButton.setEnabled(false);
             }
 
             @Override
             protected void onPostExecute(Bundle args) {
-                fabCompose.setEnabled(true);
+                composeButton.setEnabled(true);
             }
 
             @Override
@@ -286,19 +284,19 @@ public class FragmentDialogIdentity extends FragmentDialogBase {
         }.execute(context, owner, args, "identity:compose");
     }
 
-    static void onDrafts(Context context, LifecycleOwner owner, FragmentManager manager, FloatingActionButton fabCompose, long account) {
+    static void onDrafts(Context context, LifecycleOwner owner, FragmentManager manager, View composeButton, long account) {
         Bundle args = new Bundle();
         args.putLong("account", account);
 
         new SimpleTask<EntityFolder>() {
             @Override
             protected void onPreExecute(Bundle args) {
-                fabCompose.setEnabled(false);
+                composeButton.setEnabled(false);
             }
 
             @Override
             protected void onPostExecute(Bundle args) {
-                fabCompose.setEnabled(true);
+                composeButton.setEnabled(true);
             }
 
             @Override

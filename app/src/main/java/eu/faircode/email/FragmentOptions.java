@@ -19,80 +19,60 @@ package eu.faircode.email;
     Copyright 2018-2026 by Marcel Bokhorst (M66B)
 */
 
-import android.app.Notification;
 import android.content.Context;
-import android.content.DialogInterface;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.database.MatrixCursor;
-import android.graphics.PorterDuff;
-import android.graphics.drawable.Drawable;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.text.SpannableStringBuilder;
+import android.text.Editable;
 import android.text.TextUtils;
-import android.text.style.RelativeSizeSpan;
-import android.view.Gravity;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
-import android.widget.FrameLayout;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.SearchView;
-import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentResultListener;
-import androidx.fragment.app.FragmentStatePagerAdapter;
-import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleObserver;
-import androidx.lifecycle.OnLifecycleEvent;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewpager.widget.ViewPager;
 
-import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class FragmentOptions extends FragmentBase {
-    private ViewPager pager;
-    private PagerAdapter adapter;
-    private String searching = null;
-    private SuggestData data = null;
-    private Runnable optionOverlayCleanup;
-
-    private int dp24;
-
+    private static final String ARG_SECTION = "settings:section";
+    private static final String STATE_QUERY = "settings:query";
+    static final String ARG_PAGE = "settings:page";
+    static final String ARG_OPTION = "settings:option";
+    private static final int HOME = -1;
+    private static final int SUPPORT = -2;
     static final long DELAY_SETOPTIONS = 20; // ms
 
-    private static final int[] TAB_PAGES = {
-            R.layout.fragment_setup,
-            R.layout.fragment_options_synchronize,
-            R.layout.fragment_options_send,
-            R.layout.fragment_options_connection,
-            R.layout.fragment_options_display,
-            R.layout.fragment_options_behavior,
-            R.layout.fragment_options_privacy,
-            R.layout.fragment_options_encryption,
-            R.layout.fragment_options_notifications,
-            R.layout.fragment_options_integrations,
-            R.layout.fragment_options_misc,
-            R.layout.fragment_options_backup
-    };
+    private static final Pattern FORMAT_ARGUMENT = Pattern.compile("%([0-9]+\\$)?[sd]");
+    private static final Pattern DIACRITIC = Pattern.compile("\\p{M}+");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     static final int[] PAGE_TITLES = {
             R.string.title_advanced_section_main,
@@ -183,477 +163,409 @@ public class FragmentOptions extends FragmentBase {
             "email_junk"
     };
 
+    private int section;
+    private boolean hasAccount;
+    private String query = "";
+    private TextInputEditText input;
+    private TextView empty;
+    private RecyclerView recycler;
+    private SettingsAdapter adapter;
+    private List<Row> searchable;
+
+    static FragmentOptions section(int section) {
+        FragmentOptions fragment = new FragmentOptions();
+        Bundle args = new Bundle();
+        args.putInt(ARG_SECTION, section);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    static FragmentOptions support() {
+        return section(SUPPORT);
+    }
+
+    static int pageTitle(int page) {
+        return page == 0 ? R.string.redesign_settings_account_setup : PAGE_TITLES[page];
+    }
+
+    static FragmentBase page(int page, int option) {
+        FragmentBase fragment;
+        switch (page) {
+            case 0: fragment = new FragmentSetup(); break;
+            case 1: fragment = new FragmentOptionsSynchronize(); break;
+            case 2: fragment = new FragmentOptionsSend(); break;
+            case 3: fragment = new FragmentOptionsConnection(); break;
+            case 4: fragment = new FragmentOptionsDisplay(); break;
+            case 5: fragment = new FragmentOptionsBehavior(); break;
+            case 6: fragment = new FragmentOptionsPrivacy(); break;
+            case 7: fragment = new FragmentOptionsEncryption(); break;
+            case 8: fragment = new FragmentOptionsNotifications(); break;
+            case 9: fragment = new FragmentOptionsIntegrations(); break;
+            case 10: fragment = new FragmentOptionsMisc(); break;
+            case 11: fragment = new FragmentOptionsBackup(); break;
+            default: throw new IllegalArgumentException("Unknown settings page: " + page);
+        }
+        Bundle args = new Bundle();
+        args.putInt(ARG_PAGE, page);
+        args.putInt(ARG_OPTION, option);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
     @Override
-    public void onSaveInstanceState(Bundle outState) {
-        outState.putString("fair:searching", searching);
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        Bundle args = getArguments();
+        section = (args == null ? HOME : args.getInt(ARG_SECTION, HOME));
+        if (state != null)
+            query = state.getString(STATE_QUERY, "");
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putString(STATE_QUERY, query);
         super.onSaveInstanceState(outState);
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        Context context = getContext();
-        this.dp24 = (context == null ? -48 : Helper.dp2pixels(context, 24));
+    @NonNull
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle state) {
+        return inflater.inflate(R.layout.fragment_options, container, false);
     }
 
     @Override
-    @Nullable
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_options, container, false);
-        setHasOptionsMenu(true);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
+        int title = (section == HOME ? R.string.title_setup :
+                section == SUPPORT ? R.string.redesign_settings_support :
+                        RedesignSettingsCatalog.SECTIONS[section].title);
+        setTitle("");
+        setSubtitle(null);
 
-        if (savedInstanceState != null)
-            searching = savedInstanceState.getString("fair:searching");
+        TextView heading = view.findViewById(R.id.settings_heading);
+        heading.setText(title);
+        ViewCompat.setAccessibilityHeading(heading, true);
+        ViewCompat.setAccessibilityPaneTitle(view, getString(title));
 
-        pager = view.findViewById(R.id.pager);
-        adapter = new PagerAdapter(getChildFragmentManager());
-        pager.setAdapter(adapter);
+        recycler = view.findViewById(R.id.settings_rows);
+        empty = view.findViewById(R.id.settings_empty);
+        ViewCompat.setAccessibilityLiveRegion(empty, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+        recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
+        recycler.setItemAnimator(null);
+        adapter = new SettingsAdapter();
+        recycler.setAdapter(adapter);
 
-        pager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
+        input = view.findViewById(R.id.settings_search_input);
+        view.findViewById(R.id.settings_search_container).setVisibility(section == HOME ? View.VISIBLE : View.GONE);
+        input.setText(query);
+        input.addTextChangedListener(new TextWatcher() {
             @Override
-            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
-                // Do nothing
+            public void beforeTextChanged(CharSequence value, int start, int count, int after) {
             }
 
             @Override
-            public void onPageSelected(int position) {
-                if (position > 0 && position < PAGE_TITLES.length &&
-                        PAGE_TITLES[position] != R.string.title_advanced_section_backup) {
-                    final Context context = getContext();
-                    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-                    boolean setup_advanced = prefs.getBoolean("setup_advanced", false);
-                    if (!setup_advanced) {
-                        View dview = LayoutInflater.from(context).inflate(R.layout.dialog_advanced, null);
-                        new AlertDialog.Builder(context)
-                                .setView(dview)
-                                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        prefs.edit().putBoolean("setup_advanced", true).apply();
-                                    }
-                                })
-                                .setNegativeButton(R.string.title_go_back, null)
-                                .setOnDismissListener(new DialogInterface.OnDismissListener() {
-                                    @Override
-                                    public void onDismiss(DialogInterface dialog) {
-                                        if (pager != null && !prefs.getBoolean("setup_advanced", false))
-                                            pager.setCurrentItem(0);
-                                    }
-                                })
-                                .show();
-                    }
-                }
+            public void onTextChanged(CharSequence value, int start, int before, int count) {
+                query = value.toString();
+                render();
+                recycler.scrollToPosition(0);
             }
 
             @Override
-            public void onPageScrollStateChanged(int state) {
-                // Do nothing
+            public void afterTextChanged(Editable value) {
             }
         });
-
-        getParentFragmentManager().setFragmentResultListener("options:tab", this, new FragmentResultListener() {
-            @Override
-            public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
-                int page = result.getInt("page");
-                pager.setCurrentItem(page);
-            }
-        });
-
-        return view;
-    }
-
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        final Context context = getContext();
-
-        TabLayout tabLayout = view.findViewById(R.id.tab_layout);
-        tabLayout.setBackgroundColor(Helper.resolveColor(context, R.attr.colorCardBackground));
-        tabLayout.setupWithViewPager(pager);
-
-        int colorAccent = Helper.resolveColor(context, androidx.appcompat.R.attr.colorAccent);
-        for (int i = 0; i < tabLayout.getTabCount(); i++) {
-            Drawable d = ContextCompat.getDrawable(context, PAGE_ICONS[i]);
-            d.setColorFilter(colorAccent, PorterDuff.Mode.SRC_ATOP);
-            SpannableStringBuilder title = new SpannableStringBuilderEx(getString(PAGE_TITLES[i]));
-            if (i > 0)
-                title.setSpan(new RelativeSizeSpan(0.85f), 0, title.length(), 0);
-            tabLayout.getTabAt(i)
-                    .setIcon(d)
-                    .setText(title);
-        }
-
-        Intent intent = getActivity().getIntent();
-        if (intent != null) {
-            String tab;
-
-            Set<String> categories = intent.getCategories();
-            if (categories != null && categories.contains(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES))
-                tab = "notifications";
-            else
-                tab = getActivity().getIntent().getStringExtra("tab");
-            if (!TextUtils.isEmpty(tab)) {
-                int index = TAB_LABELS.indexOf(tab);
-                if (index >= 0)
-                    pager.setCurrentItem(index);
-                getActivity().getIntent().removeExtra("tab");
-            }
-        }
-    }
-
-    @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_setup, menu);
-        if (optionOverlayCleanup != null) {
-            optionOverlayCleanup.run();
-            optionOverlayCleanup = null;
-        }
-
-        final String saved = searching;
-        final MenuItem menuSearch = menu.findItem(R.id.menu_search);
-        final SearchView searchView = (SearchView) menuSearch.getActionView();
-
-        if (searchView != null)
-            searchView.setQueryHint(getString(R.string.title_search));
-
-        // Same-window RecyclerView overlay. SearchView must not create its own popup.
-        final FrameLayout optionHost = getActivity().findViewById(android.R.id.content);
-        final RecyclerView rvOptionSuggestions = new RecyclerView(optionHost.getContext());
-        final OptionsSuggestionAdapter optionSuggestionAdapter = new OptionsSuggestionAdapter(optionHost.getContext());
-        rvOptionSuggestions.setLayoutManager(new LinearLayoutManager(optionHost.getContext()));
-        rvOptionSuggestions.setAdapter(optionSuggestionAdapter);
-        rvOptionSuggestions.setNestedScrollingEnabled(false);
-        rvOptionSuggestions.setFocusable(false);
-        rvOptionSuggestions.setFocusableInTouchMode(false);
-        rvOptionSuggestions.setBackgroundColor(Helper.resolveColor(getContext(), R.attr.colorCardBackground));
-        rvOptionSuggestions.setElevation(Helper.dp2pixels(getContext(), 8));
-        rvOptionSuggestions.setVisibility(View.GONE);
-        optionHost.addView(rvOptionSuggestions, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0));
-        final TextView optionSearchInput = (searchView == null ? null :
-                searchView.findViewById(androidx.appcompat.R.id.search_src_text));
-        final Runnable positionOptions = () -> {
-            if (rvOptionSuggestions.getVisibility() != View.VISIBLE ||
-                    optionSearchInput == null || !optionSearchInput.isShown() ||
-                    optionHost.getWidth() == 0 || optionHost.getHeight() == 0) {
-                if (optionSearchInput == null || !optionSearchInput.isShown())
-                    rvOptionSuggestions.setVisibility(View.GONE);
-                return;
-            }
-            int[] anchor = new int[2];
-            int[] host = new int[2];
-            optionSearchInput.getLocationInWindow(anchor);
-            optionHost.getLocationInWindow(host);
-            int top = Math.max(0, anchor[1] - host[1] + optionSearchInput.getHeight());
-            int minRowHeight = Helper.dp2pixels(getContext(), 48);
-            int available = optionHost.getHeight() - top;
-            if (available < minRowHeight)
-                return; // IME is resizing; do not flicker
-            int width = Math.min(optionHost.getWidth(), Math.max(
-                    optionSearchInput.getWidth(), Helper.dp2pixels(getContext(), 280)));
-            int left = Math.max(0, Math.min(optionHost.getWidth() - width,
-                    anchor[0] - host[0]));
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rvOptionSuggestions.getLayoutParams();
-            int height = Math.min(available, optionSuggestionAdapter.measureHeight(width, 6));
-            if (lp.topMargin != top || lp.leftMargin != left || lp.width != width || lp.height != height) {
-                lp.topMargin = top;
-                lp.leftMargin = left;
-                lp.width = width;
-                lp.height = height;
-                lp.gravity = Gravity.TOP | Gravity.LEFT;
-                rvOptionSuggestions.setLayoutParams(lp);
-            }
-            rvOptionSuggestions.bringToFront();
-        };
-        final ViewTreeObserver.OnGlobalLayoutListener optionGlobalLayout = positionOptions::run;
-        optionHost.getViewTreeObserver().addOnGlobalLayoutListener(optionGlobalLayout);
-        optionOverlayCleanup = () -> {
-            rvOptionSuggestions.setVisibility(View.GONE);
-            if (optionHost.getViewTreeObserver().isAlive())
-                optionHost.getViewTreeObserver().removeOnGlobalLayoutListener(optionGlobalLayout);
-            optionHost.removeView(rvOptionSuggestions);
-        };
-        optionSuggestionAdapter.setOnSelect(item -> {
-            rvOptionSuggestions.setVisibility(View.GONE);
-            selectOptionSuggestion(item.tab, item.resid, menuSearch);
-        });
-        if (searchView != null) {
-            searchView.setSuggestionsAdapter(null); // Disable SearchView's internal PopupWindow
-            searchView.setOnCloseListener(() -> {
-                rvOptionSuggestions.setVisibility(View.GONE);
+        input.setOnEditorActionListener((field, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_SEARCH)
                 return false;
-            });
-        }
-
-        if (searchView != null)
-            searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                @Override
-                public boolean onQueryTextSubmit(String query) {
-                    searching = query;
-
-                    if (optionSuggestionAdapter.getItemCount() > 0) {
-                        OptionsSuggestionAdapter.Item item = optionSuggestionAdapter.get(0);
-                        if (item != null)
-                            selectOptionSuggestion(item.tab, item.resid, menuSearch);
-                    }
-
-                    return false;
-                }
-
-                @Override
-                public boolean onQueryTextChange(String newText) {
-                    if (newText != null)
-                        newText = newText.trim();
-                    searching = newText;
-                    if (newText == null || newText.length() < 2) {
-                        optionSuggestionAdapter.setItems(new ArrayList<>());
-                        rvOptionSuggestions.setVisibility(View.GONE);
-                    }
-                    suggest(newText);
-                    return false;
-                }
-
-                private void suggest(String query) {
-                    Bundle args = new Bundle();
-                    args.putString("query", query);
-
-                    new SimpleTask<SuggestData>() {
-                        @Override
-                        protected SuggestData onExecute(Context context, Bundle args) {
-                            if (TextUtils.isEmpty(args.getString("query")))
-                                return data;
-
-                            return (data == null ? getSuggestData(context) : data);
-                        }
-
-                        @Override
-                        protected void onExecuted(Bundle args, SuggestData result) {
-                            data = result;
-                            _suggest(args.getString("query"));
-                        }
-
-                        @Override
-                        protected void onException(Bundle args, Throwable ex) {
-                            Log.w(ex);
-                            try {
-                                // Fallback to UI thread (Android 5.1.1)
-                                data = getSuggestData(getContext());
-                                _suggest(args.getString("query"));
-                            } catch (Throwable exex) {
-                                Log.unexpectedError(getParentFragmentManager(), exex);
-                            }
-                        }
-
-                        private SuggestData getSuggestData(Context context) {
-                            SuggestData data = new SuggestData();
-                            data.titles = new String[TAB_PAGES.length];
-                            data.views = new View[TAB_PAGES.length];
-
-                            LayoutInflater inflater = LayoutInflater.from(context);
-                            for (int tab = 0; tab < TAB_PAGES.length; tab++) {
-                                data.titles[tab] = context.getString(PAGE_TITLES[tab]);
-                                data.views[tab] = inflater.inflate(TAB_PAGES[tab], null);
-                            }
-
-                            return data;
-                        }
-                    }.serial().execute(FragmentOptions.this, args, "option:suggest");
-                }
-
-                private void _suggest(String query) {
-                    if (!TextUtils.equals(searching, query) || !isAdded() || getView() == null)
-                        return;
-                    MatrixCursor cursor = new MatrixCursor(new String[]{"_id", "tab", "resid", "title"});
-
-                    if (data != null &&
-                            query != null && query.length() > 1) {
-                        int id = 0;
-                        for (int tab = 0; tab < TAB_PAGES.length; tab++)
-                            id = getSuggestions(query.toLowerCase(), id, tab, data.titles[tab], data.views[tab], cursor);
-                    }
-
-                    List<OptionsSuggestionAdapter.Item> matches = new ArrayList<>();
-                    try {
-                        int colTab = cursor.getColumnIndexOrThrow("tab");
-                        int colRes = cursor.getColumnIndexOrThrow("resid");
-                        int colTitle = cursor.getColumnIndexOrThrow("title");
-                        while (cursor.moveToNext())
-                            matches.add(new OptionsSuggestionAdapter.Item(
-                                    cursor.getInt(colTab), cursor.getInt(colRes), cursor.getString(colTitle)));
-                    } finally {
-                        cursor.close();
-                    }
-                    optionSuggestionAdapter.setItems(matches);
-                    rvOptionSuggestions.setVisibility(matches.isEmpty() || searchView.isIconified()
-                            ? View.GONE : View.VISIBLE);
-                    rvOptionSuggestions.post(positionOptions);
-                }
-
-                private int getSuggestions(String query, int id, int tab, String title, View view, MatrixCursor cursor) {
-                    if (view == null ||
-                            ("nosuggest".equals(view.getTag()) && !BuildConfig.DEBUG))
-                        return id;
-                    else if (view instanceof ViewGroup) {
-                        ViewGroup group = (ViewGroup) view;
-                        for (int i = 0; i <= group.getChildCount(); i++)
-                            id = getSuggestions(query, id, tab, title, group.getChildAt(i), cursor);
-                    } else if (view instanceof TextView) {
-                        boolean extra = false;
-                        if (tab == 0 && view.getId() == R.id.tvManual) {
-                            for (int e : new int[]{R.string.title_host, R.string.title_port, R.string.title_cc, R.string.title_bcc}) {
-                                String text = view.getContext().getString(e);
-                                if (text.toLowerCase().contains(query)) {
-                                    extra = true;
-                                    break;
-                                }
-                            }
-                        }
-
-                        String description = ((TextView) view).getText().toString();
-                        if (description.toLowerCase().contains(query) || extra) {
-                            description = description
-                                    .replace("%%", "%")
-                                    .replaceAll("%([0-9]\\$)?[sd]", "#");
-                            String text = view.getContext().getString(R.string.title_title_description, title, description);
-                            cursor.newRow()
-                                    .add(id++)
-                                    .add(tab)
-                                    .add(view.getId())
-                                    .add(text);
-                        }
-                    }
-
-                    return id;
-                }
-            });
-
-        if (!TextUtils.isEmpty(saved)) {
-            menuSearch.expandActionView();
-            if (searchView != null)
-                searchView.setQuery(saved, false);
-        }
-
-        getViewLifecycleOwner().getLifecycle().addObserver(new LifecycleObserver() {
-            @OnLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-            public void onDestroyed() {
-                menuSearch.collapseActionView();
-                if (optionOverlayCleanup != null) {
-                    optionOverlayCleanup.run();
-                    optionOverlayCleanup = null;
-                }
-                getViewLifecycleOwner().getLifecycle().removeObserver(this);
-            }
+            Helper.hideKeyboard(field);
+            return true;
         });
 
-        super.onCreateOptionsMenu(menu, inflater);
+        if (section == HOME) {
+            hasAccount = PreferenceManager.getDefaultSharedPreferences(requireContext())
+                    .getBoolean("has_accounts", false);
+            DB.getInstance(requireContext()).account().liveSynchronizingAccounts()
+                    .observe(getViewLifecycleOwner(), accounts -> {
+                        boolean available = (accounts != null && !accounts.isEmpty());
+                        if (hasAccount != available) {
+                            hasAccount = available;
+                            searchable = null;
+                            render();
+                        }
+                    });
+        }
+        render();
     }
 
-    private void selectOptionSuggestion(int tab, int resid, MenuItem menuSearch) {
-        if (pager == null || adapter == null || !isAdded())
-            return;
-        pager.setCurrentItem(tab);
-        FragmentBase fragment = (FragmentBase) adapter.instantiateItem(pager, tab);
-        if (fragment instanceof FragmentSetup)
-            ((FragmentSetup) fragment).prepareSearch();
-        fragment.scrollTo(resid, -dp24);
-        menuSearch.collapseActionView();
-        // Blink the destination option as in the upstream SearchView suggestion handler
-        View view = fragment.getView();
-        if (view != null) {
-            View child = view.findViewById(resid);
-            if (child != null) {
-                int color = Helper.resolveColor(view.getContext(), R.attr.colorHighlight);
-                Drawable previous = child.getBackground();
-                child.post(new Runnable() {
-                    private int count = 0;
+    @Override
+    public void onDestroyView() {
+        recycler.setAdapter(null);
+        searchable = null;
+        super.onDestroyView();
+    }
 
-                    @Override
-                    public void run() {
-                        if (count % 2 == 1)
-                            child.setBackground(previous);
-                        else
-                            child.setBackgroundColor(color);
-                        if (++count <= 7)
-                            child.postDelayed(this, 250);
-                    }
-                });
-            }
+    boolean clearSearch() {
+        if (section != HOME || input == null || query.isEmpty())
+            return false;
+        input.setText("");
+        input.clearFocus();
+        return true;
+    }
+
+    private void render() {
+        String match = normalize(query);
+        List<Row> rows;
+        if (section == HOME && !match.isEmpty())
+            rows = search(match);
+        else if (section == HOME)
+            rows = homeRows();
+        else if (section == SUPPORT)
+            rows = supportRows();
+        else
+            rows = sectionRows(section);
+        adapter.setRows(rows);
+        empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private List<Row> homeRows() {
+        ActivitySetup activity = (ActivitySetup) requireActivity();
+        List<Row> rows = new ArrayList<>();
+        if (!hasAccount) {
+            Row add = row(R.string.redesign_settings_add_account, R.string.redesign_settings_add_account_description,
+                    R.drawable.twotone_person_add_24, () -> activity.openSettingsPage(0, R.id.btnQuick));
+            add.emphasized = true;
+            rows.add(add);
+        }
+        for (int i = 0; i < RedesignSettingsCatalog.SECTIONS.length; i++) {
+            final int index = i;
+            RedesignSettingsCatalog.Section group = RedesignSettingsCatalog.SECTIONS[i];
+            rows.add(row(group.title, group.subtitle, group.icon, () -> {
+                if (group.pages.length == 1 && group.pages[0] != 0)
+                    activity.openSettingsPage(group.pages[0], 0);
+                else
+                    activity.openSettingsSection(index);
+            }));
+        }
+        rows.add(row(R.string.redesign_settings_support, R.string.redesign_settings_support_description,
+                R.drawable.twotone_support_24, activity::openSettingsSupport));
+        return rows;
+    }
+
+    private List<Row> sectionRows(int index) {
+        ActivitySetup activity = (ActivitySetup) requireActivity();
+        RedesignSettingsCatalog.Section group = RedesignSettingsCatalog.SECTIONS[index];
+        List<Row> rows = new ArrayList<>();
+        for (int page : group.pages) {
+            int title = (page == 0 ? R.string.redesign_settings_add_account : PAGE_TITLES[page]);
+            rows.add(row(title, RedesignSettingsCatalog.pageSubtitle(page), PAGE_ICONS[page],
+                    () -> activity.openSettingsPage(page, 0)));
+        }
+        if (group.pages[0] == 0) {
+            rows.add(row(R.string.title_setup_accounts, 0, R.drawable.twotone_account_circle_24, activity::openSettingsAccounts));
+            rows.add(row(R.string.title_setup_identities, 0, R.drawable.twotone_contacts_24, activity::openSettingsIdentities));
+            rows.add(row(R.string.title_setup_reorder_accounts, 0, R.drawable.twotone_reorder_24,
+                    () -> activity.onMenuOrder(R.string.title_setup_reorder_accounts, EntityAccount.class.getName())));
+            rows.add(row(R.string.title_setup_reorder_folders, 0, R.drawable.twotone_reorder_24,
+                    () -> activity.onMenuOrder(R.string.title_setup_reorder_folders, TupleFolderSort.class.getName())));
+        }
+        return rows;
+    }
+
+    private List<Row> supportRows() {
+        ActivitySetup activity = (ActivitySetup) requireActivity();
+        List<Row> rows = new ArrayList<>();
+        rows.add(external(R.string.redesign_settings_help_center, R.drawable.twotone_support_24, activity::onMenuFAQ));
+        rows.add(row(R.string.menu_legend, 0, R.drawable.twotone_help_24, activity::onMenuLegend));
+        rows.add(row(R.string.redesign_settings_log, 0, R.drawable.twotone_list_alt_24, activity::onMenuLog));
+        if (DebugHelper.isAvailable())
+            rows.add(row(R.string.title_debug_info, 0, R.drawable.twotone_bug_report_24, activity::onDebugInfo));
+        rows.add(external(R.string.menu_issue, R.drawable.twotone_feedback_24, activity::onMenuIssue));
+        rows.add(external(R.string.redesign_settings_privacy_policy, R.drawable.twotone_security_24, activity::onMenuPrivacy));
+        rows.add(new Row(getString(R.string.menu_about), BuildConfig.VERSION_NAME,
+                R.drawable.twotone_info_24, activity::onMenuAbout));
+        rows.add(row(R.string.redesign_settings_billing, 0, R.drawable.twotone_extension_24, activity::openSettingsBilling));
+        return rows;
+    }
+
+    private Row row(int title, int summary, int icon, Runnable action) {
+        return new Row(getString(title), summary == 0 ? "" : getString(summary), icon, action);
+    }
+
+    private Row external(int title, int icon, Runnable action) {
+        Row row = row(title, 0, icon, action);
+        row.external = true;
+        return row;
+    }
+
+    private List<Row> search(String match) {
+        if (searchable == null)
+            searchable = createSearchIndex();
+
+        String[] parts = match.split(" ");
+        List<Row> results = new ArrayList<>();
+        for (Row row : searchable) {
+            boolean found = true;
+            for (String part : parts)
+                if (!row.searchText.contains(part)) {
+                    found = false;
+                    break;
+                }
+            if (found)
+                results.add(row);
+        }
+        results.sort(Comparator.comparingInt(row -> row.rank(match)));
+
+        Set<String> used = new HashSet<>();
+        List<Row> unique = new ArrayList<>();
+        for (Row row : results)
+            if (used.add(row.identity))
+                unique.add(row);
+        return unique;
+    }
+
+    private List<Row> createSearchIndex() {
+        ActivitySetup activity = (ActivitySetup) requireActivity();
+        List<Row> rows = homeRows();
+        for (int i = 0; i < RedesignSettingsCatalog.SECTIONS.length; i++)
+            rows.addAll(sectionRows(i));
+        rows.addAll(supportRows());
+        for (RedesignSettingsCatalog.Option option : RedesignSettingsCatalog.OPTIONS) {
+            int page = option.page;
+            String title = WHITESPACE.matcher(FORMAT_ARGUMENT.matcher(getString(option.title))
+                    .replaceAll("…").replace("%%", "%")).replaceAll(" ").trim();
+            Row row = new Row(title, getString(pageTitle(page)), PAGE_ICONS[page],
+                    () -> activity.openSettingsPage(page, option.view));
+            row.identity = "option:" + page + ":" + option.view;
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private static String normalize(String text) {
+        String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
+        String plain = DIACRITIC.matcher(decomposed).replaceAll("")
+                .toLowerCase(Locale.ROOT).replace("ß", "ss");
+        return WHITESPACE.matcher(plain).replaceAll(" ").trim();
+    }
+
+    private static class Row {
+        final String title;
+        final String summary;
+        final int icon;
+        final Runnable action;
+        final String searchTitle;
+        final String searchText;
+        String identity;
+        boolean emphasized;
+        boolean external;
+
+        Row(String title, String summary, int icon, Runnable action) {
+            this.title = title;
+            this.summary = summary;
+            this.icon = icon;
+            this.action = action;
+            this.searchTitle = normalize(title);
+            this.searchText = searchTitle + " " + normalize(summary);
+            this.identity = searchText;
+        }
+
+        int rank(String match) {
+            if (searchTitle.equals(match))
+                return 0;
+            if (searchTitle.startsWith(match))
+                return 1;
+            return searchTitle.contains(match) ? 2 : 3;
         }
     }
 
-    static void reset(Context context, List<String> options, Runnable confirmed) {
-        new AlertDialog.Builder(context)
-                .setIcon(R.drawable.twotone_help_24)
-                .setTitle(R.string.title_setup_defaults)
-                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-                        SharedPreferences.Editor editor = prefs.edit();
-                        for (String option : options)
-                            editor.remove(option);
-                        editor.apply();
+    private class SettingsAdapter extends RecyclerView.Adapter<SettingsHolder> {
+        private List<Row> rows = Collections.emptyList();
 
-                        if (confirmed != null)
-                            confirmed.run();
-
-                        ToastEx.makeText(context, R.string.title_setup_done, Toast.LENGTH_LONG).show();
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private class PagerAdapter extends FragmentStatePagerAdapter {
-        public PagerAdapter(FragmentManager fm) {
-            super(fm);
+        void setRows(List<Row> rows) {
+            this.rows = rows;
+            notifyDataSetChanged();
         }
 
         @Override
-        public int getCount() {
-            return TAB_PAGES.length;
+        public int getItemCount() {
+            return rows.size();
         }
 
         @NonNull
         @Override
-        public Fragment getItem(int position) {
-            switch (position) {
-                case 0:
-                    return new FragmentSetup();
-                case 1:
-                    return new FragmentOptionsSynchronize();
-                case 2:
-                    return new FragmentOptionsSend();
-                case 3:
-                    return new FragmentOptionsConnection();
-                case 4:
-                    return new FragmentOptionsDisplay();
-                case 5:
-                    return new FragmentOptionsBehavior();
-                case 6:
-                    return new FragmentOptionsPrivacy();
-                case 7:
-                    return new FragmentOptionsEncryption();
-                case 8:
-                    return new FragmentOptionsNotifications();
-                case 9:
-                    return new FragmentOptionsIntegrations();
-                case 10:
-                    return new FragmentOptionsMisc();
-                case 11:
-                    return new FragmentOptionsBackup();
-                default:
-                    throw new IllegalArgumentException();
-            }
+        public SettingsHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new SettingsHolder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_redesign_setting, parent, false));
         }
 
         @Override
-        public int getItemPosition(@NonNull Object object) {
-            return POSITION_NONE; // always recreate fragment
+        public void onBindViewHolder(@NonNull SettingsHolder holder, int position) {
+            Row row = rows.get(position);
+            int color = MaterialColors.getColor(holder.card, row.emphasized
+                    ? com.google.android.material.R.attr.colorOnSecondaryContainer : com.google.android.material.R.attr.colorOnSurface);
+            int detail = MaterialColors.getColor(holder.card, row.emphasized
+                    ? com.google.android.material.R.attr.colorOnSecondaryContainer : com.google.android.material.R.attr.colorOnSurfaceVariant);
+            holder.card.setCardBackgroundColor(MaterialColors.getColor(holder.card, row.emphasized
+                    ? com.google.android.material.R.attr.colorSecondaryContainer : com.google.android.material.R.attr.colorSurfaceContainer));
+            holder.title.setTextColor(color);
+            holder.title.setText(row.title);
+            holder.summary.setTextColor(detail);
+            holder.summary.setText(row.summary);
+            holder.summary.setVisibility(TextUtils.isEmpty(row.summary) ? View.GONE : View.VISIBLE);
+            holder.icon.setImageResource(row.icon);
+            ImageViewCompat.setImageTintList(holder.icon, ColorStateList.valueOf(detail));
+            holder.trailing.setImageResource(row.external ? R.drawable.twotone_open_in_new_24 : R.drawable.redesign_settings_chevron_24);
+            ImageViewCompat.setImageTintList(holder.trailing, ColorStateList.valueOf(detail));
+            holder.card.setContentDescription(TextUtils.isEmpty(row.summary) ? row.title : row.title + "\n" + row.summary);
+            holder.card.setOnClickListener(v -> {
+                if (input.hasFocus()) {
+                    Helper.hideKeyboard(input);
+                    input.clearFocus();
+                }
+                row.action.run();
+            });
         }
     }
 
-    private static class SuggestData {
-        private String[] titles;
-        private View[] views;
+    private static class SettingsHolder extends RecyclerView.ViewHolder {
+        final MaterialCardView card;
+        final ImageView icon;
+        final ImageView trailing;
+        final TextView title;
+        final TextView summary;
+
+        SettingsHolder(@NonNull View view) {
+            super(view);
+            card = (MaterialCardView) view;
+            icon = view.findViewById(R.id.settings_row_icon);
+            trailing = view.findViewById(R.id.settings_row_trailing);
+            title = view.findViewById(R.id.settings_row_title);
+            summary = view.findViewById(R.id.settings_row_summary);
+            ViewCompat.setAccessibilityDelegate(card, new AccessibilityDelegateCompat() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(@NonNull View host, @NonNull AccessibilityNodeInfoCompat info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(Button.class.getName());
+                }
+            });
+        }
+    }
+
+    static void reset(Context context, List<String> options, Runnable confirmed) {
+        new MaterialAlertDialogBuilder(context)
+                .setIcon(R.drawable.twotone_help_24)
+                .setTitle(R.string.title_setup_defaults)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
+                    for (String option : options)
+                        editor.remove(option);
+                    editor.apply();
+                    if (confirmed != null)
+                        confirmed.run();
+                    ToastEx.makeText(context, R.string.title_setup_done, Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 }

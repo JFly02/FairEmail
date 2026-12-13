@@ -255,13 +255,20 @@ public class AdapterNavUnified extends RecyclerView.Adapter<AdapterNavUnified.Vi
         this.show_unexposed = prefs.getBoolean("show_unexposed", false);
     }
 
-    public void set(@NonNull List<TupleFolderUnified> folders, boolean expanded) {
+    public TupleFolderUnified set(@NonNull List<TupleFolderUnified> folders, boolean expanded) {
         Log.i("Set nav unified=" + folders.size());
 
         boolean show = false;
         Map<String, TupleFolderUnified> map = new HashMap<>();
         TupleFolderUnified unified = new TupleFolderUnified();
-        for (TupleFolderUnified type : new ArrayList<>(folders)) {
+        for (TupleFolderUnified source : folders) {
+            if (source.unified) {
+                unified.messages += source.messages;
+                unified.unseen += source.unseen;
+                unified.unexposed += source.unexposed;
+            }
+
+            TupleFolderUnified type = new TupleFolderUnified(source);
             if (!nav_categories || !EntityFolder.INBOX.equals(type.type))
                 type.category = null;
             for (int i = 0; i < 1 + (type.category == null ? 0 : 1); i++) {
@@ -290,20 +297,6 @@ public class AdapterNavUnified extends RecyclerView.Adapter<AdapterNavUnified.Vi
                             f.colorCount++;
                     }
 
-                if (type.unified && i == 0) {
-                    unified.folders += type.folders;
-                    unified.messages += type.messages;
-                    unified.unseen += type.unseen;
-                    unified.unexposed = type.unexposed;
-
-                    if (Objects.equals(unified.color, type.color) ||
-                            (unified.color == null && unified.folders == type.folders)) {
-                        unified.color = type.color;
-                        unified.colorCount += type.colorCount;
-                    } else
-                        unified.colorCount++;
-                }
-
                 if ((EntityFolder.INBOX.equals(type.type) && !type.unified) ||
                         (!EntityFolder.INBOX.equals(type.type) && type.unified))
                     show = true;
@@ -317,8 +310,6 @@ public class AdapterNavUnified extends RecyclerView.Adapter<AdapterNavUnified.Vi
         List<TupleFolderUnified> types = new ArrayList<>();
         for (String type : map.keySet())
             types.add(map.get(type));
-        if (unified.folders > 0 && show)
-            types.add(unified);
 
         final Collator collator = Collator.getInstance(Locale.getDefault());
         collator.setStrength(Collator.SECONDARY); // Case insensitive, process accents etc
@@ -370,6 +361,8 @@ public class AdapterNavUnified extends RecyclerView.Adapter<AdapterNavUnified.Vi
         } catch (Throwable ex) {
             Log.e(ex);
         }
+
+        return unified;
     }
 
     public void setExpanded(boolean expanded) {

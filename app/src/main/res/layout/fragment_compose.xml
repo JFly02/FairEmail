@@ -20,7 +20,9 @@
 
         <ScrollView
             android:id="@+id/scroll"
-            android:layout_width="match_parent"
+            app:layout_constraintWidth_max="720dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            android:layout_width="0dp"
             android:layout_height="0dp"
             app:layout_constraintBottom_toTopOf="@+id/style_bar"
             app:layout_constraintStart_toStartOf="parent"
@@ -28,10 +30,15 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:paddingStart="12dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="16dp">
 
                 <eu.faircode.email.SpinnerEx
                     android:id="@+id/spIdentity"
+                    android:minHeight="48dp"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
@@ -42,17 +49,21 @@
 
                 <eu.faircode.email.EditTextPlain
                     android:id="@+id/etExtra"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp"
+                    android:gravity="center_vertical"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="6dp"
-                    android:background="@null"
+                    android:background="@drawable/mail_compose_field"
                     android:hint="user"
                     android:imeOptions="actionNext"
                     android:importantForAutofill="no"
                     android:inputType="text|textNoSuggestions"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
                     app:layout_constraintEnd_toStartOf="@+id/tvDomain"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/spIdentity" />
@@ -84,12 +95,16 @@
 
                 <eu.faircode.email.EditTextMultiAutoComplete
                     android:id="@+id/etTo"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp"
+                    android:gravity="center_vertical"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="6dp"
-                    android:background="@null"
+                    android:background="@drawable/mail_compose_field"
                     android:completionThreshold="2"
                     android:dropDownVerticalOffset="0dp"
                     android:hint="@string/title_to"
@@ -97,15 +112,16 @@
                     android:importantForAutofill="no"
                     android:inputType="textEmailAddress|textNoSuggestions"
                     android:maxLength="10000"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
                     app:layout_constraintEnd_toStartOf="@+id/ibCcBcc"
                     app:layout_constraintStart_toEndOf="@id/ivToLegend"
                     app:layout_constraintTop_toBottomOf="@id/etExtra" />
 
                 <ImageButton
                     android:id="@+id/ibCcBcc"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:padding="12dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/title_show_addresses"
@@ -119,8 +135,9 @@
 
                 <ImageButton
                     android:id="@+id/ibToAdd"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:padding="12dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/title_legend_pick"
@@ -147,12 +164,16 @@
 
                 <eu.faircode.email.EditTextMultiAutoComplete
                     android:id="@+id/etCc"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp"
+                    android:gravity="center_vertical"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="6dp"
-                    android:background="@null"
+                    android:background="@drawable/mail_compose_field"
                     android:completionThreshold="2"
                     android:dropDownVerticalOffset="0dp"
                     android:hint="@string/title_cc"
@@ -160,15 +181,16 @@
                     android:importantForAutofill="no"
                     android:inputType="textEmailAddress|textNoSuggestions"
                     android:maxLength="10000"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
                     app:layout_constraintEnd_toStartOf="@+id/ibCcAdd"
                     app:layout_constraintStart_toEndOf="@id/ivCcLegend"
                     app:layout_constraintTop_toBottomOf="@+id/etTo" />
 
                 <ImageButton
                     android:id="@+id/ibCcAdd"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:padding="12dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/title_legend_pick"
@@ -195,12 +217,16 @@
 
                 <eu.faircode.email.EditTextMultiAutoComplete
                     android:id="@+id/etBcc"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp"
+                    android:gravity="center_vertical"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="6dp"
-                    android:background="@null"
+                    android:background="@drawable/mail_compose_field"
                     android:completionThreshold="2"
                     android:dropDownVerticalOffset="0dp"
                     android:hint="@string/title_bcc"
@@ -208,15 +234,16 @@
                     android:importantForAutofill="no"
                     android:inputType="textEmailAddress|textNoSuggestions"
                     android:maxLength="10000"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
                     app:layout_constraintEnd_toStartOf="@+id/ibBccAdd"
                     app:layout_constraintStart_toEndOf="@id/ivBccLegend"
                     app:layout_constraintTop_toBottomOf="@+id/etCc" />
 
                 <ImageButton
                     android:id="@+id/ibBccAdd"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:padding="12dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/title_legend_pick"
@@ -230,17 +257,21 @@
 
                 <eu.faircode.email.EditTextPlain
                     android:id="@+id/etSubject"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp"
+                    android:gravity="center_vertical"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="6dp"
-                    android:background="@null"
+                    android:background="@drawable/mail_compose_field"
                     android:contentDescription="@string/title_subject"
                     android:hint="@string/title_subject"
                     android:imeOptions="actionNext"
                     android:inputType="textEmailSubject|textCapSentences|textAutoCorrect"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/etBcc" />
@@ -258,7 +289,7 @@
                 <ImageButton
                     android:id="@+id/ibExpanderAttachments"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="6dp"
                     android:background="?android:attr/selectableItemBackground"
                     android:contentDescription="@string/title_legend_expander"
@@ -270,12 +301,12 @@
 
                 <ImageButton
                     android:id="@+id/ibRemoveAttachments"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="6dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/title_delete_all"
-                    android:padding="6dp"
+                    android:padding="12dp"
                     android:scaleType="fitCenter"
                     android:tooltipText="@string/title_delete_all"
                     app:layout_constraintStart_toStartOf="parent"
@@ -365,6 +396,10 @@
 
                 <eu.faircode.email.EditTextCompose
                     android:id="@+id/etBody"
+                    android:paddingStart="12dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="52dp"
+                    android:paddingBottom="12dp"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
@@ -377,15 +412,16 @@
                     android:imeOptions="actionNone|flagNoEnterAction"
                     android:inputType="textCapSentences|textMultiLine|textAutoCorrect"
                     android:minHeight="120dp"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/tvPlainTextOnly" />
 
                 <ImageButton
                     android:id="@+id/ibMarkdown"
-                    android:layout_width="36dp"
-                    android:layout_height="wrap_content"
+                    android:padding="12dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="6dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/title_markdown"
@@ -644,9 +680,9 @@
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/media_bar"
             android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:background="?attr/colorActionBackground"
-            app:itemIconTint="@color/action_foreground"
+            android:layout_height="48dp"
+            android:background="?attr/colorSurfaceContainer"
+            app:itemIconTint="@color/mail_action_tint"
             app:itemTextColor="@color/action_foreground"
             app:labelVisibilityMode="unlabeled"
             app:layout_constraintBottom_toTopOf="@+id/bottom_navigation"
@@ -658,9 +694,9 @@
             android:id="@+id/bottom_navigation"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="?attr/colorPrimary"
-            app:itemIconTint="@color/action_foreground"
-            app:itemTextColor="@color/action_foreground"
+            android:background="?attr/colorSurfaceContainer"
+            app:itemIconTint="@color/mail_action_tint"
+            app:itemTextColor="@color/mail_action_tint"
             app:labelVisibilityMode="labeled"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

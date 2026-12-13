@@ -8672,11 +8672,11 @@ public class FragmentCompose extends FragmentBase {
             if (identity != null && nav_color) {
                 Integer color = (identity.color == null ? identity.accountColor : identity.color);
                 bottom_navigation.setBackgroundColor(color == null
-                        ? Helper.resolveColor(context, androidx.appcompat.R.attr.colorPrimary) : color);
+                        ? Helper.resolveColor(context, com.google.android.material.R.attr.colorSurfaceContainer) : color);
 
                 ColorStateList itemColor;
                 if (color == null)
-                    itemColor = ContextCompat.getColorStateList(context, R.color.action_foreground);
+                    itemColor = ContextCompat.getColorStateList(context, R.color.mail_action_tint);
                 else {
                     Integer icolor = null;
                     float lum = (float) ColorUtils.calculateLuminance(color);
@@ -8685,7 +8685,7 @@ public class FragmentCompose extends FragmentBase {
                     else if ((1.0f - lum) > Helper.BNV_LUMINANCE_THRESHOLD)
                         icolor = Color.WHITE;
                     if (icolor == null)
-                        itemColor = ContextCompat.getColorStateList(context, R.color.action_foreground);
+                        itemColor = ContextCompat.getColorStateList(context, R.color.mail_action_tint);
                     else
                         itemColor = new ColorStateList(
                                 new int[][]{

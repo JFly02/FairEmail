@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_settings_accounts">Accounts &amp; setup</string>
+    <string name="redesign_settings_accounts_summary">Mail accounts, sender identities and permissions</string>
+    <string name="redesign_settings_inbox">Inbox &amp; interaction</string>
+    <string name="redesign_settings_inbox_summary">Appearance, swipe gestures and message actions</string>
+    <string name="redesign_settings_delivery">Receiving &amp; sending</string>
+    <string name="redesign_settings_delivery_summary">Sync schedules, sending preferences and network access</string>
+    <string name="redesign_settings_alerts">Notifications</string>
+    <string name="redesign_settings_alerts_summary">Choose which mail can alert you and what the alert shows</string>
+    <string name="redesign_settings_security">Privacy &amp; security</string>
+    <string name="redesign_settings_security_summary">Remote content, app lock and encryption</string>
+    <string name="redesign_settings_data">Backup &amp; restore</string>
+    <string name="redesign_settings_data_summary">Export your setup or restore it from a backup</string>
+    <string name="redesign_settings_tools">App &amp; integrations</string>
+    <string name="redesign_settings_tools_summary">Language, connected services and troubleshooting</string>
+
+    <string name="redesign_settings_page_setup">Set up providers or edit accounts and sender identities</string>
+    <string name="redesign_settings_page_sync">Push mail, sync frequency and schedules</string>
+    <string name="redesign_settings_page_send">Drafts, replies and send delays</string>
+    <string name="redesign_settings_page_connection">Wi-Fi, mobile data and server connections</string>
+    <string name="redesign_settings_page_display">Theme, message list and reading layout</string>
+    <string name="redesign_settings_page_behavior">Gestures, shortcuts and what happens after an action</string>
+    <string name="redesign_settings_page_privacy">External images, link handling and app lock</string>
+    <string name="redesign_settings_page_encryption">OpenPGP, S/MIME and certificates</string>
+    <string name="redesign_settings_page_alerts">Notification visibility, alerts and quick actions</string>
+    <string name="redesign_settings_page_integrations">External apps and optional services</string>
+    <string name="redesign_settings_page_misc">Language, app maintenance and troubleshooting</string>
+    <string name="redesign_settings_page_backup">Import, export and recovery</string>
+</resources>

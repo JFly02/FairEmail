@@ -21,6 +21,7 @@ package eu.faircode.email;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -29,9 +30,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
-import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -41,20 +39,15 @@ import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.ActionBarDrawerToggle;
-import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.core.view.GravityCompat;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.documentfile.provider.DocumentFile;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.Observer;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
-import androidx.recyclerview.widget.DividerItemDecoration;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import org.bouncycastle.util.encoders.DecoderException;
 import org.bouncycastle.util.io.pem.PemObject;
@@ -71,14 +64,10 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
 
 public class ActivitySetup extends ActivityBase implements FragmentManager.OnBackStackChangedListener {
     private View view;
-    private DrawerLayout drawerLayout;
-    private ActionBarDrawerToggle drawerToggle;
-    private ConstraintLayout drawerContainer;
-    private RecyclerView rvMenu;
+    private Intent pendingSettingsIntent;
 
     private boolean hasAccount;
 
@@ -127,201 +116,140 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         setContentView(view);
 
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-
-        drawerLayout = findViewById(R.id.drawer_layout);
-        drawerLayout.setScrimColor(Helper.resolveColor(this, R.attr.colorDrawerScrim));
-
-        drawerToggle = new ActionBarDrawerToggle(this, drawerLayout, R.string.app_name, R.string.app_name) {
-            public void onDrawerClosed(View view) {
-                super.onDrawerClosed(view);
-            }
-
-            public void onDrawerOpened(View drawerView) {
-                super.onDrawerOpened(drawerView);
-            }
-        };
-        drawerLayout.addDrawerListener(drawerToggle);
-
-        drawerContainer = findViewById(R.id.drawer_container);
-        rvMenu = drawerContainer.findViewById(R.id.rvMenu);
-        LinearLayoutManager llm = new LinearLayoutManager(this);
-        rvMenu.setLayoutManager(llm);
-        final AdapterNavMenu adapter = new AdapterNavMenu(this, this);
-        rvMenu.setAdapter(adapter);
-
-        final Drawable d = getDrawable(R.drawable.divider);
-        DividerItemDecoration itemDecorator = new DividerItemDecoration(this, llm.getOrientation()) {
+        FragmentManager fm = getSupportFragmentManager();
+        fm.addOnBackStackChangedListener(this);
+        fm.registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
             @Override
-            public void getItemOffsets(Rect outRect, View view, RecyclerView parent, RecyclerView.State state) {
-                int pos = parent.getChildAdapterPosition(view);
-                NavMenuItem menu = (adapter == null ? null : adapter.get(pos));
-                outRect.set(0, 0, 0, menu != null && menu.isSeparated() ? d.getIntrinsicHeight() : 0);
+            public void onFragmentViewCreated(@NonNull FragmentManager manager, @NonNull Fragment fragment,
+                                              @NonNull View v, @Nullable Bundle state) {
+                Bundle args = fragment.getArguments();
+                if (fragment instanceof FragmentBase && args != null && args.containsKey(FragmentOptions.ARG_PAGE))
+                    SettingsPageAppearance.apply((FragmentBase) fragment, v, args, state == null);
             }
-        };
-        itemDecorator.setDrawable(d);
-        rvMenu.addItemDecoration(itemDecorator);
-
-        final List<NavMenuItem> menus = new ArrayList<>();
-
-        int colorWarning = Helper.resolveColor(this, R.attr.colorWarning);
-        menus.add(new NavMenuItem(R.drawable.twotone_close_24, R.string.title_setup_close, new Runnable() {
-            @Override
-            public void run() {
-                if (BuildConfig.DEBUG) {
-                    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ActivitySetup.this);
-                    prefs.edit().remove("eula").apply();
-                }
-
-                onMenuClose();
-            }
-        }).setColor(colorWarning).setSeparated());
-
-        menus.add(new NavMenuItem(R.drawable.twotone_reorder_24, R.string.title_setup_reorder_accounts, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuOrder(R.string.title_setup_reorder_accounts, EntityAccount.class.getName());
-            }
-        }));
-
-        menus.add(new NavMenuItem(R.drawable.twotone_reorder_24, R.string.title_setup_reorder_folders, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuOrder(R.string.title_setup_reorder_folders, TupleFolderSort.class.getName());
-            }
-        }).setSeparated());
-
-        menus.add(new NavMenuItem(R.drawable.twotone_list_alt_24, R.string.title_log, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuLog();
-            }
-        }));
-
-        menus.add(new NavMenuItem(R.drawable.twotone_help_24, R.string.menu_legend, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuLegend();
-            }
-        }));
-
-        menus.add(new NavMenuItem(R.drawable.twotone_support_24, R.string.menu_faq, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuFAQ();
-            }
-        }, new Callable<Boolean>() {
-            @Override
-            public Boolean call() {
-                if (DebugHelper.isAvailable()) {
-                    drawerLayout.closeDrawer(drawerContainer);
-                    onDebugInfo();
-                    return true;
-                } else
-                    return false;
-            }
-        }).setExternal(true));
-
-        menus.add(new NavMenuItem(R.drawable.twotone_feedback_24, R.string.menu_issue, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuIssue();
-            }
-        }).setExternal(true));
-
-        menus.add(new NavMenuItem(R.drawable.twotone_account_circle_24, R.string.menu_privacy, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuPrivacy();
-            }
-        }).setExternal(true));
-
-        menus.add(new NavMenuItem(R.drawable.twotone_info_24, R.string.menu_about, new Runnable() {
-            @Override
-            public void run() {
-                drawerLayout.closeDrawer(drawerContainer);
-                onMenuAbout();
-            }
-        }, new Callable<Boolean>() {
-            @Override
-            public Boolean call() {
-                startActivity(new Intent(ActivitySetup.this, ActivityBilling.class));
-                return true;
-            }
-        }).setSubtitle(BuildConfig.VERSION_NAME));
-
-        adapter.set(menus, true);
-
-        getSupportFragmentManager().addOnBackStackChangedListener(this);
+        }, false);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (Helper.isKeyboardVisible(view))
+                if (Helper.isKeyboardVisible(view)) {
                     Helper.hideKeyboard(view);
-                else
-                    onExit();
+                    return;
+                }
+                Fragment current = fm.findFragmentById(R.id.content_frame);
+                if (current instanceof FragmentOptions && ((FragmentOptions) current).clearSearch())
+                    return;
+                onExit();
             }
         });
 
-        if (getSupportFragmentManager().getFragments().size() == 0) {
-            Intent intent = getIntent();
-            String target = intent.getStringExtra("target");
-            long id = intent.getLongExtra("id", -1L);
-
-            if ("accounts".equals(target) && id > 0)
-                onEditAccount(intent);
-            else if ("identities".equals(target) && id > 0)
-                onEditIdentity(intent);
-            else if ("gmail".equals(target))
-                onGmail(intent);
-            else if ("oauth".equals(target))
-                onOAuth(intent);
-            else {
-                FragmentTransaction fragmentTransaction = getSupportFragmentManager().beginTransaction();
-                if ("accounts".equals(target))
-                    fragmentTransaction.replace(R.id.content_frame, new FragmentAccounts()).addToBackStack("accounts");
-                else
-                    fragmentTransaction.replace(R.id.content_frame, new FragmentOptions()).addToBackStack("options");
-                fragmentTransaction.commit();
-            }
-
-            if (intent.hasExtra("target")) {
-                intent.removeExtra("target");
-                setIntent(intent);
-            }
+        if (fm.getFragments().isEmpty()) {
+            showSettings(new FragmentOptions(), "options");
+            openIntentDestination(getIntent());
         }
 
-        if (savedInstanceState != null) {
-            drawerToggle.setDrawerIndicatorEnabled(savedInstanceState.getBoolean("fair:toggle"));
-        }
+        initializeOutbox();
+        hasAccount = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("has_accounts", false);
+        DB.getInstance(this).account().liveSynchronizingAccounts().observe(this,
+                accounts -> hasAccount = (accounts != null && !accounts.isEmpty()));
+    }
 
-        DB db = DB.getInstance(this);
-
-        db.account().liveSynchronizingAccounts().observe(this, new Observer<List<EntityAccount>>() {
+    private void initializeOutbox() {
+        new SimpleTask<Void>() {
             @Override
-            public void onChanged(List<EntityAccount> accounts) {
-                hasAccount = (accounts != null && accounts.size() > 0);
+            protected Void onExecute(Context context, Bundle args) {
+                DB db = DB.getInstance(context);
+                try {
+                    db.beginTransaction();
+                    EntityFolder.getOutbox(context);
+                    db.setTransactionSuccessful();
+                } finally {
+                    db.endTransaction();
+                }
+                return null;
             }
-        });
+
+            @Override
+            protected void onException(Bundle args, Throwable ex) {
+                Log.unexpectedError(getSupportFragmentManager(), ex);
+            }
+        }.execute(this, new Bundle(), "outbox:create");
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        outState.putBoolean("fair:toggle", drawerToggle == null || drawerToggle.isDrawerIndicatorEnabled());
-        super.onSaveInstanceState(outState);
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        pendingSettingsIntent = intent;
     }
 
     @Override
-    protected void onPostCreate(Bundle savedInstanceState) {
-        super.onPostCreate(savedInstanceState);
-        drawerToggle.syncState();
+    protected void onPostResume() {
+        super.onPostResume();
+        if (pendingSettingsIntent != null) {
+            Intent intent = pendingSettingsIntent;
+            pendingSettingsIntent = null;
+            openIntentDestination(intent);
+        }
+    }
+
+    private void openIntentDestination(Intent intent) {
+        String target = intent.getStringExtra("target");
+        String tab = intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES)
+                ? "notifications" : intent.getStringExtra("tab");
+        int page = FragmentOptions.TAB_LABELS.indexOf(tab);
+        long id = intent.getLongExtra("id", -1L);
+
+        if ("accounts".equals(target) && id > 0)
+            onEditAccount(intent);
+        else if ("identities".equals(target) && id > 0)
+            onEditIdentity(intent);
+        else if ("gmail".equals(target))
+            onGmail(intent);
+        else if ("oauth".equals(target))
+            onOAuth(intent);
+        else if ("accounts".equals(target))
+            openSettingsAccounts();
+        else if ("identities".equals(target))
+            openSettingsIdentities();
+        else if (page >= 0)
+            openSettingsPage(page, 0);
+        else if (intent.hasExtra("manual"))
+            openSettingsPage(0, 0);
+
+        intent.removeExtra("target");
+        intent.removeExtra("tab");
+        intent.removeCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES);
+    }
+
+    private void showSettings(Fragment fragment, String name) {
+        FragmentManager fm = getSupportFragmentManager();
+        if (!fm.isStateSaved())
+            fm.beginTransaction().setReorderingAllowed(true)
+                    .replace(R.id.content_frame, fragment).addToBackStack(name).commit();
+    }
+
+    void openSettingsSection(int section) {
+        showSettings(FragmentOptions.section(section), "options:section");
+    }
+
+    void openSettingsPage(int page, int option) {
+        showSettings(FragmentOptions.page(page, option), "options:page");
+    }
+
+    void openSettingsSupport() {
+        showSettings(FragmentOptions.support(), "options:support");
+    }
+
+    void openSettingsAccounts() {
+        showSettings(new FragmentAccounts(), "accounts");
+    }
+
+    void openSettingsIdentities() {
+        showSettings(new FragmentIdentities(), "identities");
+    }
+
+    void openSettingsBilling() {
+        startActivity(new Intent(this, ActivityBilling.class));
     }
 
     @Override
@@ -353,69 +281,52 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         lbm.unregisterReceiver(receiver);
     }
 
-    @Override
-    public void onConfigurationChanged(Configuration newConfig) {
-        super.onConfigurationChanged(newConfig);
-        drawerToggle.onConfigurationChanged(newConfig);
+    public void onExit() {
+        if (getSupportFragmentManager().getBackStackEntryCount() > 1)
+            performBack();
+        else
+            closeSettings();
     }
 
-    public void onExit() {
-        if (drawerLayout.isDrawerOpen(drawerContainer))
-            drawerLayout.closeDrawer(drawerContainer);
-        else {
-            if (getSupportFragmentManager().getBackStackEntryCount() > 1) {
-                performBack();
-                return;
-            }
+    void closeSettings() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        boolean setupReminder = prefs.getBoolean("setup_reminder", true);
+        boolean hasContactPermissions = hasPermission(Manifest.permission.READ_CONTACTS);
+        boolean hasNotificationPermissions = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                hasPermission(Manifest.permission.POST_NOTIFICATIONS);
+        boolean isIgnoring = !Boolean.FALSE.equals(Helper.isIgnoringOptimizations(this));
 
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-            boolean setup_reminder = prefs.getBoolean("setup_reminder", true);
-
-            boolean hasContactPermissions =
-                    hasPermission(android.Manifest.permission.READ_CONTACTS);
-            boolean hasNotificationPermissions =
-                    (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                            hasPermission(Manifest.permission.POST_NOTIFICATIONS));
-            boolean isIgnoring = !Boolean.FALSE.equals(Helper.isIgnoringOptimizations(this));
-
-            if (!setup_reminder ||
-                    (hasContactPermissions && hasNotificationPermissions && isIgnoring))
-                performBack();
-            else {
-                FragmentDialogPermissions fragment = new FragmentDialogPermissions();
-                fragment.setTargetActivity(this, REQUEST_STILL);
-                fragment.show(getSupportFragmentManager(), "setup:still");
-            }
+        if (!setupReminder || (hasContactPermissions && hasNotificationPermissions && isIgnoring))
+            finishSettings();
+        else if (getSupportFragmentManager().findFragmentByTag("setup:still") == null) {
+            FragmentDialogPermissions fragment = new FragmentDialogPermissions();
+            fragment.setTargetActivity(this, REQUEST_STILL);
+            fragment.show(getSupportFragmentManager(), "setup:still");
         }
+    }
+
+    private void finishSettings() {
+        if (isFinishing())
+            return;
+        if (hasAccount) {
+            startActivity(new Intent(this, ActivityView.class));
+            finishAndRemoveTask();
+        } else
+            finish();
     }
 
     @Override
     public void onBackStackChanged() {
-        int count = getSupportFragmentManager().getBackStackEntryCount();
-        if (count == 0) {
-            if (hasAccount) {
-                startActivity(new Intent(this, ActivityView.class));
-                finishAndRemoveTask();
-            } else
-                finish();
-        } else {
-            if (drawerLayout.isDrawerOpen(drawerContainer))
-                drawerLayout.closeDrawer(drawerContainer);
-            drawerToggle.setDrawerIndicatorEnabled(count == 1);
-        }
+        if (getSupportFragmentManager().getBackStackEntryCount() == 0)
+            finishSettings();
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (drawerToggle.onOptionsItemSelected(item))
-            return true;
-
-        int itemId = item.getItemId();
-        if (itemId == R.id.menu_close) {
-            onMenuClose();
+        if (item.getItemId() == android.R.id.home) {
+            getOnBackPressedDispatcher().onBackPressed();
             return true;
         }
-
         return super.onOptionsItemSelected(item);
     }
 
@@ -435,11 +346,10 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
                     break;
                 case ActivitySetup.REQUEST_STILL:
                     if (resultCode == Activity.RESULT_OK) {
-                        Bundle result = new Bundle();
-                        result.putInt("page", 0);
-                        getSupportFragmentManager().setFragmentResult("options:tab", result);
+                        if (!(getSupportFragmentManager().findFragmentById(R.id.content_frame) instanceof FragmentSetup))
+                            openSettingsPage(0, 0);
                     } else
-                        performBack();
+                        finishSettings();
                     break;
                 case REQUEST_DEBUG_INFO:
                     if (resultCode == RESULT_OK && data != null)
@@ -451,12 +361,7 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         }
     }
 
-    private void onMenuClose() {
-        drawerLayout.closeDrawer(drawerContainer, false);
-        onExit();
-    }
-
-    private void onMenuOrder(int title, String className) {
+    void onMenuOrder(int title, String className) {
         if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
             getSupportFragmentManager().popBackStack("order", FragmentManager.POP_BACK_STACK_INCLUSIVE);
 
@@ -472,7 +377,7 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         fragmentTransaction.commit();
     }
 
-    private void onMenuLog() {
+    void onMenuLog() {
         if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
             getSupportFragmentManager().popBackStack("logs", FragmentManager.POP_BACK_STACK_INCLUSIVE);
 
@@ -481,7 +386,7 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         fragmentTransaction.commit();
     }
 
-    private void onMenuLegend() {
+    void onMenuLegend() {
         if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
             getSupportFragmentManager().popBackStack("legend", FragmentManager.POP_BACK_STACK_INCLUSIVE);
 
@@ -490,11 +395,11 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         fragmentTransaction.commit();
     }
 
-    private void onMenuFAQ() {
+    void onMenuFAQ() {
         Helper.viewFAQ(this, 0);
     }
 
-    private void onDebugInfo() {
+    void onDebugInfo() {
         FragmentDialogDebug fragment = new FragmentDialogDebug();
         fragment.setArguments(new Bundle());
         fragment.setTargetActivity(this, REQUEST_DEBUG_INFO);
@@ -534,15 +439,15 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         }.execute(this, args, "debug:info");
     }
 
-    private void onMenuIssue() {
+    void onMenuIssue() {
         startActivity(Helper.getIntentIssue(this, "Setup:issue"));
     }
 
-    private void onMenuPrivacy() {
+    void onMenuPrivacy() {
         Helper.view(this, Helper.getPrivacyUri(this), false);
     }
 
-    private void onMenuAbout() {
+    void onMenuAbout() {
         if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
             getSupportFragmentManager().popBackStack("about", FragmentManager.POP_BACK_STACK_INCLUSIVE);
 
@@ -721,18 +626,6 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         fragmentTransaction.commit();
     }
 
-    private void onViewAccounts(Intent intent) {
-        FragmentTransaction fragmentTransaction = getSupportFragmentManager().beginTransaction();
-        fragmentTransaction.replace(R.id.content_frame, new FragmentAccounts()).addToBackStack("accounts");
-        fragmentTransaction.commit();
-    }
-
-    private void onViewIdentities(Intent intent) {
-        FragmentTransaction fragmentTransaction = getSupportFragmentManager().beginTransaction();
-        fragmentTransaction.replace(R.id.content_frame, new FragmentIdentities()).addToBackStack("identities");
-        fragmentTransaction.commit();
-    }
-
     private void onEditAccount(Intent intent) {
         int protocol = intent.getIntExtra("protocol", EntityAccount.TYPE_IMAP);
         FragmentBase fragment;
@@ -792,10 +685,6 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
             startActivityForResult(Helper.getChooser(this, open), REQUEST_IMPORT_CERTIFICATE);
     }
 
-    private void onSetupMore(Intent intent) {
-        drawerLayout.openDrawer(GravityCompat.START);
-    }
-
     private BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -810,9 +699,9 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
                 else if (ACTION_QUICK_POP3.equals(action))
                     onQuickPop3(intent);
                 else if (ACTION_VIEW_ACCOUNTS.equals(action))
-                    onViewAccounts(intent);
+                    openSettingsAccounts();
                 else if (ACTION_VIEW_IDENTITIES.equals(action))
-                    onViewIdentities(intent);
+                    openSettingsIdentities();
                 else if (ACTION_EDIT_ACCOUNT.equals(action))
                     onEditAccount(intent);
                 else if (ACTION_EDIT_IDENTITY.equals(action))
@@ -828,7 +717,7 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
                             intent.getIntExtra("title", -1),
                             intent.getStringExtra("className"));
                 else if (ACTION_SETUP_MORE.equals(action))
-                    onSetupMore(intent);
+                    openSettingsSupport();
             }
         }
     };

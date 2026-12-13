@@ -103,7 +103,7 @@ public class FragmentDialogTheme extends FragmentDialogBase {
 
         final Context context = getContext();
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String theme = prefs.getString("theme", "blue_orange_system");
+        String theme = prefs.getString("theme", getDefaultTheme());
         boolean default_light = prefs.getBoolean("default_light", false);
         boolean composer_light = prefs.getBoolean("composer_light", false);
         boolean debug = prefs.getBoolean("debug", false);
@@ -178,7 +178,7 @@ public class FragmentDialogTheme extends FragmentDialogBase {
         boolean dark = (theme.endsWith("dark") || theme.equals("black"));
         boolean system = (theme.endsWith("system") || theme.endsWith("system_black"));
         boolean black = (!"black".equals(theme) && theme.endsWith("black"));
-        boolean beige = prefs.getBoolean("beige", true);
+        boolean beige = prefs.getBoolean("beige", false);
 
         swReverse.setChecked(reversed);
 
@@ -407,9 +407,13 @@ public class FragmentDialogTheme extends FragmentDialogBase {
                 .create();
     }
 
+    static String getDefaultTheme() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? "you_system" : "blue_orange_system";
+    }
+
     static int getTheme(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String theme = prefs.getString("theme", "blue_orange_system");
+        String theme = prefs.getString("theme", getDefaultTheme());
         boolean composer_light = prefs.getBoolean("composer_light", false);
 
         boolean night = Helper.isNight(context);
@@ -670,9 +674,9 @@ public class FragmentDialogTheme extends FragmentDialogBase {
     static void setBackground(Context context, View view, boolean compose) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         boolean cards = prefs.getBoolean("cards", true);
-        boolean beige = prefs.getBoolean("beige", true);
+        boolean beige = prefs.getBoolean("beige", false);
         boolean tabular_card_bg = prefs.getBoolean("tabular_card_bg", false);
-        String theme = prefs.getString("theme", "blue_orange_system");
+        String theme = prefs.getString("theme", getDefaultTheme());
         boolean dark = Helper.isDarkTheme(context);
         boolean black = (theme.endsWith("black") || "black_and_white".equals(theme));
         boolean solarized = theme.startsWith("solarized");
@@ -680,13 +684,11 @@ public class FragmentDialogTheme extends FragmentDialogBase {
 
         Integer color = null;
         if (cards) {
-            if (you && !black && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (you && !black) {
                 if (!dark && beige)
                     color = ContextCompat.getColor(context, R.color.lightColorBackground_cards_beige);
                 else
-                    color = ContextCompat.getColor(context, dark
-                            ? android.R.color.system_background_dark
-                            : android.R.color.system_background_light);
+                    color = Helper.resolveColor(context, compose ? com.google.android.material.R.attr.colorSurface : com.google.android.material.R.attr.colorSurfaceContainer);
             } else {
                 if (compose) {
                     if (!dark || solarized)

@@ -3,27 +3,31 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/menu_ai"
+        android:orderInCategory="10"
         android:icon="@drawable/twotone_smart_toy_24"
         android:title="@string/title_openai"
-        app:showAsAction="always" />
+        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_encrypt"
+        android:orderInCategory="11"
         android:icon="@drawable/twotone_lock_24"
         android:title="@string/title_encrypt"
-        app:showAsAction="always" />
+        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_translate"
+        android:orderInCategory="12"
         android:icon="@drawable/twotone_translate_24"
         android:title="@string/title_translate"
-        app:showAsAction="always" />
+        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_send"
+        android:orderInCategory="0"
         android:icon="@drawable/twotone_send_24"
         android:title="@string/title_send"
-        app:showAsAction="always" />
+        app:showAsAction="always|withText" />
 
     <group android:id="@+id/group_appearance">
         <item
