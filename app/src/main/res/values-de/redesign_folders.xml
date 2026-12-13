@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_folders_find">Ordner finden</string>
+    <string name="redesign_folders_search_messages">Nachrichten suchen</string>
+    <string name="redesign_folders_no_match">Keine passenden Ordner</string>
+    <string name="redesign_folders_view_options">Ordner filtern und sortieren</string>
+    <string name="redesign_folders_actions_hint">Im Menü eines Ordners findest du seine Einstellungen und Aktionen.</string>
+    <string name="redesign_folders_row_actions">Aktionen für %1$s</string>
+    <string name="redesign_folders_account_actions">Kontoeinstellungen</string>
+    <string name="redesign_folders_account_error">Kontofehler anzeigen</string>
+    <string name="redesign_folder_section_details">Ordnerdetails</string>
+    <string name="redesign_folder_section_visibility">Sichtbarkeit und Navigation</string>
+    <string name="redesign_folder_section_alerts">Benachrichtigungen</string>
+    <string name="redesign_folder_section_sync">Synchronisierung und Download</string>
+    <string name="redesign_folder_section_retention">Aufbewahrung von Nachrichten</string>
+    <string name="redesign_folder_poll_multiplier">Multiplikator für das Abrufintervall</string>
+    <string name="redesign_folder_actions_messages">Nachrichten und Regeln</string>
+    <string name="redesign_folder_actions_sync">Synchronisierung und Speicher</string>
+</resources>

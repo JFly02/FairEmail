@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="material_account_detect">Servereinstellungen automatisch finden</string>
+    <string name="material_account_provider">Beim E-Mail-Anbieter anmelden</string>
+    <string name="material_account_import_profile">Anbieterprofil importieren</string>
+    <string name="material_account_provider_unavailable">Für die Anmeldung beim Anbieter braucht diese App ein eigenes registriertes Profil. Importiere ein Profil oder ermittle die Servereinstellungen, um ein Passwort zu verwenden, das dein Anbieter akzeptiert.</string>
+    <string name="material_account_profile_save_failed">Das Anbieterprofil konnte nicht gespeichert werden.</string>
+    <string name="material_account_profile_invalid">Die Datei enthält kein gültiges Anbieterprofil.</string>
+</resources>

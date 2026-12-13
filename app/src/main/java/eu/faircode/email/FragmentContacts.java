@@ -23,7 +23,6 @@ import static android.app.Activity.RESULT_OK;
 
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
@@ -31,32 +30,32 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.CheckBox;
-import android.widget.CompoundButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.SearchView;
-import androidx.constraintlayout.widget.Group;
 import androidx.core.content.ContextCompat;
-import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleObserver;
-import androidx.lifecycle.Observer;
-import androidx.lifecycle.OnLifecycleEvent;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.BufferedInputStream;
 import java.io.FileNotFoundException;
@@ -64,6 +63,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -79,13 +79,14 @@ import ezvcard.property.FormattedName;
 import ezvcard.property.RawProperty;
 
 public class FragmentContacts extends FragmentBase {
-    private View view;
-    private RecyclerView rvContacts;
-    private ContentLoadingProgressBar pbWait;
-    private Group grpReady;
-    private FloatingActionButton fabAdd;
+    private MaterialButton addContact;
+    private MaterialButton accountFilter;
+    private View clearAccountFilter;
+    private TextView empty;
+    private boolean contactsLoaded;
 
     private Long account = null;
+    private String accountName;
     private boolean junk = false;
     private String searching = null;
     private long selected_account;
@@ -110,32 +111,86 @@ public class FragmentContacts extends FragmentBase {
         if (args == null)
             args = new Bundle();
 
-        this.account = (args.containsKey("account") ? args.getLong("account") : null);
-        this.junk = args.getBoolean("junk");
+        account = (args.containsKey("account") ? args.getLong("account") : null);
+        accountName = args.getString("name");
+        junk = args.getBoolean("junk");
+
+        if (savedInstanceState != null) {
+            long savedAccount = savedInstanceState.getLong("fair:account", -1L);
+            account = (savedAccount < 0L ? null : savedAccount);
+            accountName = savedInstanceState.getString("fair:account_name");
+            junk = savedInstanceState.getBoolean("fair:junk");
+            searching = savedInstanceState.getString("fair:searching");
+            selected_account = savedInstanceState.getLong("fair:selected_account");
+            deleting = savedInstanceState.getBoolean("fair:deleting");
+        }
     }
 
     @Override
     @Nullable
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        setSubtitle(junk ? R.string.title_blocked_senders : R.string.menu_contacts);
+        setTitle(R.string.menu_contacts);
+        setSubtitle(null);
         setHasOptionsMenu(true);
 
-        view = inflater.inflate(R.layout.fragment_contacts, container, false);
+        View view = inflater.inflate(R.layout.fragment_contacts, container, false);
+        ViewCompat.setAccessibilityPaneTitle(view, getString(R.string.menu_contacts));
 
-        // Get controls
-        rvContacts = view.findViewById(R.id.rvContacts);
-        pbWait = view.findViewById(R.id.pbWait);
-        grpReady = view.findViewById(R.id.grpReady);
-        fabAdd = view.findViewById(R.id.fabAdd);
-
-        // Wire controls
-
+        RecyclerView rvContacts = view.findViewById(R.id.rvContacts);
         rvContacts.setHasFixedSize(true);
-        LinearLayoutManager llm = new LinearLayoutManager(getContext());
-        rvContacts.setLayoutManager(llm);
+        rvContacts.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        adapter = new AdapterContact(this);
+        ContentLoadingProgressBar pbWait = view.findViewById(R.id.pbWait);
+        addContact = view.findViewById(R.id.contact_add);
+        accountFilter = view.findViewById(R.id.contact_account_filter);
+        clearAccountFilter = view.findViewById(R.id.contact_account_clear);
+        empty = view.findViewById(R.id.contact_empty);
+        contactsLoaded = false;
+
+        adapter = new AdapterContact(this, this::updateEmptyMessage);
         rvContacts.setAdapter(adapter);
+        adapter.filter(account, junk);
+        adapter.search(searching);
+
+        MaterialButtonToggleGroup tabs = view.findViewById(R.id.contact_tabs);
+        tabs.check(junk ? R.id.contact_tab_blocked : R.id.contact_tab_people);
+        tabs.addOnButtonCheckedListener((group, id, checked) -> {
+            if (checked) {
+                junk = (id == R.id.contact_tab_blocked);
+                updateAccountAndAddActions();
+                adapter.filter(account, junk);
+            }
+        });
+
+        accountFilter.setOnClickListener(v -> onMenuAccount());
+        clearAccountFilter.setOnClickListener(v -> setAccountFilter(null, null));
+        addContact.setOnClickListener(v -> chooseAccountForNewContact());
+        updateAccountAndAddActions();
+
+        TextInputEditText search = view.findViewById(R.id.contact_search_input);
+        search.setText(searching);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence value, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence value, int start, int before, int count) {
+                searching = value.toString();
+                adapter.search(searching);
+            }
+
+            @Override
+            public void afterTextChanged(Editable value) {
+            }
+        });
+        search.setOnEditorActionListener((field, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_SEARCH)
+                return false;
+            Helper.hideKeyboard(field);
+            field.clearFocus();
+            return true;
+        });
 
         ItemTouchHelper.Callback touchHelper = new ItemTouchHelper.Callback() {
             @Override
@@ -215,20 +270,12 @@ public class FragmentContacts extends FragmentBase {
                         View dview = inflater.inflate(R.layout.dialog_contact_delete, null);
                         CheckBox cbNotAgain = dview.findViewById(R.id.cbNotAgain);
 
-                        cbNotAgain.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-                            @Override
-                            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                                deleting = isChecked;
-                            }
-                        });
-
-                        new AlertDialog.Builder(context)
+                        new MaterialAlertDialogBuilder(context)
+                                .setTitle(R.string.title_delete_contact)
                                 .setView(dview)
-                                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        delete(id);
-                                    }
+                                .setPositiveButton(R.string.title_delete, (dialog, which) -> {
+                                    deleting = cbNotAgain.isChecked();
+                                    delete(id);
                                 })
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .show();
@@ -269,16 +316,80 @@ public class FragmentContacts extends FragmentBase {
 
         new ItemTouchHelper(touchHelper).attachToRecyclerView(rvContacts);
 
-        // Initialize
-        grpReady.setVisibility(View.GONE);
+        rvContacts.setVisibility(View.INVISIBLE);
         pbWait.setVisibility(View.VISIBLE);
+        DB.getInstance(requireContext()).contact().liveContacts(null).observe(getViewLifecycleOwner(), contacts -> {
+            List<TupleContactEx> values = (contacts == null ? Collections.emptyList() : contacts);
+            if (account != null && TextUtils.isEmpty(accountName)) {
+                for (TupleContactEx contact : values) {
+                    if (account.equals(contact.account)) {
+                        accountName = contact.accountName;
+                        updateAccountAndAddActions();
+                        break;
+                    }
+                }
+            }
 
+            contactsLoaded = true;
+            adapter.set(values);
+            pbWait.setVisibility(View.GONE);
+            rvContacts.setVisibility(View.VISIBLE);
+        });
+
+        Shortcuts.update(requireContext(), getViewLifecycleOwner());
         return view;
+    }
+
+    private void updateAccountAndAddActions() {
+        int addLabel = junk ? R.string.redesign_contact_add_blocked : R.string.title_insert_contact;
+        addContact.setText(addLabel);
+        addContact.setIconResource(junk ? R.drawable.twotone_report_24 : R.drawable.twotone_person_add_24);
+        if (account == null)
+            accountFilter.setText(R.string.redesign_contact_all_accounts);
+        else if (TextUtils.isEmpty(accountName))
+            accountFilter.setText(R.string.redesign_contact_one_account);
+        else
+            accountFilter.setText(getString(R.string.redesign_contact_account_filter, accountName));
+        clearAccountFilter.setVisibility(account == null ? View.GONE : View.VISIBLE);
+    }
+
+    private void updateEmptyMessage() {
+        if (!contactsLoaded || adapter == null || empty == null)
+            return;
+
+        int message = (TextUtils.getTrimmedLength(searching == null ? "" : searching) > 0
+                ? R.string.redesign_contact_no_matches
+                : junk ? R.string.redesign_contact_empty_blocked : R.string.redesign_contact_empty);
+        empty.setText(message);
+        empty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void chooseAccountForNewContact() {
+        if (account != null) {
+            onAdd(account);
+            return;
+        }
+
+        FragmentDialogSelectAccount fragment = new FragmentDialogSelectAccount();
+        fragment.setArguments(new Bundle());
+        fragment.setTargetFragment(this, REQUEST_EDIT_ACCOUNT);
+        fragment.show(getParentFragmentManager(), "contact:account");
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        adapter = null;
+        empty = null;
+        addContact = null;
+        accountFilter = null;
+        clearAccountFilter = null;
     }
 
     @Override
     public void onSaveInstanceState(Bundle outState) {
         outState.putLong("fair:account", account == null ? -1L : account);
+        outState.putString("fair:account_name", accountName);
         outState.putBoolean("fair:junk", junk);
         outState.putString("fair:searching", searching);
         outState.putLong("fair:selected_account", selected_account);
@@ -287,117 +398,9 @@ public class FragmentContacts extends FragmentBase {
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
-
-        if (savedInstanceState != null) {
-            account = savedInstanceState.getLong("fair:account");
-            junk = savedInstanceState.getBoolean("fair:junk");
-            searching = savedInstanceState.getString("fair:searching");
-            selected_account = savedInstanceState.getLong("fair:selected_account");
-            deleting = savedInstanceState.getBoolean("fair:deleting");
-
-            if (account < 0)
-                account = null;
-        }
-
-        adapter.filter(account, junk);
-        adapter.search(searching);
-
-        fabAdd.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (account == null) {
-                    FragmentDialogSelectAccount fragment = new FragmentDialogSelectAccount();
-                    fragment.setArguments(new Bundle());
-                    fragment.setTargetFragment(FragmentContacts.this, REQUEST_EDIT_ACCOUNT);
-                    fragment.show(getParentFragmentManager(), "contact:account");
-                } else
-                    onAdd(account);
-            }
-        });
-
-        final Context context = getContext();
-        DB db = DB.getInstance(context);
-
-        db.contact().liveContacts(null).observe(getViewLifecycleOwner(), new Observer<List<TupleContactEx>>() {
-            @Override
-            public void onChanged(List<TupleContactEx> contacts) {
-                if (contacts == null)
-                    contacts = new ArrayList<>();
-
-                adapter.set(contacts);
-
-                pbWait.setVisibility(View.GONE);
-                grpReady.setVisibility(View.VISIBLE);
-            }
-        });
-
-        Shortcuts.update(context, getViewLifecycleOwner());
-    }
-
-    @Override
     public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         inflater.inflate(R.menu.menu_contacts, menu);
-
-        MenuItem menuSearch = menu.findItem(R.id.menu_search);
-        SearchView searchView = (SearchView) menuSearch.getActionView();
-
-        if (searchView != null)
-            searchView.setQueryHint(getString(R.string.title_search));
-
-        final String search = searching;
-        view.post(new RunnableEx("contacts:search") {
-            @Override
-            public void delegate() {
-                if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
-                    return;
-
-                if (TextUtils.isEmpty(search))
-                    menuSearch.collapseActionView();
-                else {
-                    menuSearch.expandActionView();
-                    searchView.setQuery(search, true);
-                }
-            }
-        });
-
-        getViewLifecycleOwner().getLifecycle().addObserver(new LifecycleObserver() {
-            @OnLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-            public void onDestroyed() {
-                menuSearch.collapseActionView();
-                getViewLifecycleOwner().getLifecycle().removeObserver(this);
-            }
-        });
-
-        if (searchView != null)
-            searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                @Override
-                public boolean onQueryTextChange(String newText) {
-                    if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                        searching = newText;
-                        adapter.search(newText);
-                    }
-                    return true;
-                }
-
-                @Override
-                public boolean onQueryTextSubmit(String query) {
-                    if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                        searching = query;
-                        adapter.search(query);
-                    }
-                    return true;
-                }
-            });
-
         super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    @Override
-    public void onPrepareOptionsMenu(@NonNull Menu menu) {
-        super.onPrepareOptionsMenu(menu);
-        menu.findItem(R.id.menu_junk).setChecked(junk);
     }
 
     @Override
@@ -405,13 +408,6 @@ public class FragmentContacts extends FragmentBase {
         int itemId = item.getItemId();
         if (itemId == R.id.menu_help) {
             onMenuHelp();
-            return true;
-        } else if (itemId == R.id.menu_junk) {
-            item.setChecked(!item.isChecked());
-            onMenuJunk(item.isChecked());
-            return true;
-        } else if (itemId == R.id.menu_account) {
-            onMenuAccount();
             return true;
         } else if (itemId == R.id.menu_import) {
             onMenuVcard(false);
@@ -428,12 +424,6 @@ public class FragmentContacts extends FragmentBase {
 
     private void onMenuHelp() {
         Helper.viewFAQ(getContext(), 84);
-    }
-
-    private void onMenuJunk(boolean junk) {
-        this.junk = junk;
-        setSubtitle(junk ? R.string.title_blocked_senders : R.string.menu_contacts);
-        adapter.filter(account, junk);
     }
 
     private void onMenuAccount() {
@@ -460,6 +450,7 @@ public class FragmentContacts extends FragmentBase {
     private void onMenuDeleteAll() {
         Bundle args = new Bundle();
         args.putLong("account", account == null ? -1L : account);
+        args.putString("account_name", accountName);
         args.putBoolean("junk", junk);
 
         FragmentDialogContactDelete fragment = new FragmentDialogContactDelete();
@@ -515,7 +506,13 @@ public class FragmentContacts extends FragmentBase {
     }
 
     private void onAccountFilter(Bundle args) {
-        account = args.getLong("account");
+        setAccountFilter(args.getLong("account"), args.getString("name"));
+    }
+
+    private void setAccountFilter(Long account, String name) {
+        this.account = account;
+        this.accountName = name;
+        updateAccountAndAddActions();
         adapter.filter(account, junk);
     }
 

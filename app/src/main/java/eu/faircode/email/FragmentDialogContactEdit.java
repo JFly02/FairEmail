@@ -23,7 +23,6 @@ import static android.app.Activity.RESULT_OK;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -35,7 +34,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class FragmentDialogContactEdit extends FragmentDialogBase {
     @NonNull
@@ -78,17 +77,17 @@ public class FragmentDialogContactEdit extends FragmentDialogBase {
         etName.setText(args.getString("name"));
         etGroup.setText(args.getString("group"));
 
-        return new AlertDialog.Builder(context)
+        int title = args.containsKey("id") ? R.string.title_edit_contact
+                : junk ? R.string.redesign_contact_add_blocked : R.string.title_insert_contact;
+        return new MaterialAlertDialogBuilder(context)
+                .setTitle(title)
                 .setView(view)
-                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        args.putInt("type", spType.getSelectedItemPosition());
-                        args.putString("email", etEmail.getText().toString().trim());
-                        args.putString("name", etName.getText().toString());
-                        args.putString("group", etGroup.getText().toString().trim());
-                        sendResult(RESULT_OK);
-                    }
+                .setPositiveButton(R.string.title_save, (dialog, which) -> {
+                    args.putInt("type", spType.getSelectedItemPosition());
+                    args.putString("email", etEmail.getText().toString().trim());
+                    args.putString("name", etName.getText().toString());
+                    args.putString("group", etGroup.getText().toString().trim());
+                    sendResult(RESULT_OK);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();

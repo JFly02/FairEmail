@@ -23,6 +23,8 @@ import static android.system.OsConstants.ECONNREFUSED;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.XmlResourceParser;
+import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.system.ErrnoException;
@@ -61,11 +63,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -118,7 +122,8 @@ public class EmailProvider implements Parcelable {
 
     enum UserType {LOCAL, EMAIL, VALUE}
 
-    private static List<EmailProvider> imported;
+    private static final long MAX_PROFILE_BYTES = 1024 * 1024;
+    private static volatile List<EmailProvider> imported;
 
     private static final int SCAN_TIMEOUT = 10 * 1000; // milliseconds
     private static final int ISPDB_TIMEOUT = 10 * 1000; // milliseconds
@@ -150,32 +155,91 @@ public class EmailProvider implements Parcelable {
     }
 
     static void init(Context context) {
-        Helper.getSerialExecutor().submit(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    File file = new File(context.getFilesDir(), "providers.xml");
-                    if (file.exists()) {
-                        try (FileInputStream is = new FileInputStream(file)) {
-                            XmlPullParser parser = Xml.newPullParser();
-                            parser.setInput(is, null);
-                            imported = parseProfiles(parser);
-                        }
-                    }
-                } catch (Throwable ex) {
-                    Log.e(ex);
-                }
+        Helper.getSerialExecutor().submit(() -> {
+            try {
+                loadImportedProfiles(context);
+            } catch (IOException ex) {
+                Log.e(ex);
             }
         });
     }
 
-    static void importProfiles(InputStream is, Context context) throws IOException {
+    private static synchronized void loadImportedProfiles(Context context) throws IOException {
         File file = new File(context.getFilesDir(), "providers.xml");
-        try (OutputStream os = new FileOutputStream(file)) {
-            Helper.copy(is, os);
-        }
+        if (file.exists())
+            imported = readImportedProfiles(context, file);
+    }
 
-        init(context);
+    static synchronized void importProfiles(InputStream is, Context context) throws IOException {
+        File directory = context.getFilesDir();
+        File file = new File(directory, "providers.xml");
+        File temporary = File.createTempFile("providers-", ".xml", directory);
+
+        try {
+            try (OutputStream os = new FileOutputStream(temporary)) {
+                byte[] buffer = new byte[8192];
+                long size = 0;
+                for (int count; (count = is.read(buffer)) != -1; ) {
+                    size += count;
+                    if (size > MAX_PROFILE_BYTES)
+                        throw new IOException(context.getString(R.string.material_account_profile_invalid));
+                    os.write(buffer, 0, count);
+                }
+            }
+            List<EmailProvider> profiles;
+            try {
+                profiles = readImportedProfiles(context, temporary);
+            } catch (IOException ex) {
+                throw new IOException(context.getString(R.string.material_account_profile_invalid), ex);
+            }
+            if (!temporary.renameTo(file))
+                throw new IOException(context.getString(R.string.material_account_profile_save_failed));
+            imported = profiles;
+        } finally {
+            if (temporary.exists() && !temporary.delete())
+                Log.w("Could not remove temporary provider XML");
+        }
+    }
+
+    private static List<EmailProvider> readImportedProfiles(Context context, File file) throws IOException {
+        try (FileInputStream is = new FileInputStream(file)) {
+            XmlPullParser parser = Xml.newPullParser();
+            parser.setInput(is, null);
+            List<EmailProvider> profiles = parseProfiles(parser, true);
+            if (profiles == null || profiles.isEmpty())
+                throw new IOException("Provider XML must contain a named provider");
+
+            Set<String> usedIds = new HashSet<>();
+            for (EmailProvider provider : loadProfiles(context, false))
+                if (!TextUtils.isEmpty(provider.id))
+                    usedIds.add(provider.id);
+
+            for (EmailProvider provider : profiles) {
+                if (TextUtils.isEmpty(provider.name))
+                    throw new IOException("Provider XML must contain a named provider");
+                if (TextUtils.isEmpty(provider.id)) {
+                    if (provider.oauth != null || provider.graph != null)
+                        throw new IOException("OAuth profiles require an ID");
+                } else if (!provider.id.matches("[A-Za-z0-9._-]+") || !usedIds.add(provider.id))
+                    throw new IOException("Provider IDs must be unique and contain only letters, numbers, dots, underscores or hyphens");
+            }
+            return profiles;
+        } catch (XmlPullParserException ex) {
+            throw new IOException("Invalid provider XML", ex);
+        }
+    }
+
+    boolean canSignIn(Context context) {
+        return oauth != null && oauth.canSignIn(context) &&
+                (graph == null || !graph.enabled || graph.canSignIn(context));
+    }
+
+    boolean asksForOAuthTenant() {
+        return oauth.askTenant() || (graph != null && graph.enabled && graph.askTenant());
+    }
+
+    static boolean canUsePublishedSignIn(Context context) {
+        return "eu.faircode.email".equals(context.getPackageName()) && Helper.hasValidFingerprint(context);
     }
 
     private void validate() throws UnknownHostException {
@@ -201,16 +265,22 @@ public class EmailProvider implements Parcelable {
     }
 
     private static List<EmailProvider> loadProfiles(Context context) {
-        List<EmailProvider> result = null;
+        return loadProfiles(context, true);
+    }
 
-        try {
-            result = parseProfiles(context.getResources().getXml(R.xml.providers));
-        } catch (Throwable ex) {
+    private static List<EmailProvider> loadProfiles(Context context, boolean includeImported) {
+        List<EmailProvider> result = new ArrayList<>();
+        try (XmlResourceParser bundled = context.getResources().getXml(R.xml.providers)) {
+            List<EmailProvider> profiles = parseProfiles(bundled, false);
+            if (profiles != null)
+                result.addAll(profiles);
+        } catch (Exception ex) {
             Log.e(ex);
         }
 
-        if (imported != null)
-            result.addAll(imported);
+        List<EmailProvider> local = imported;
+        if (includeImported && local != null)
+            result.addAll(local);
 
         final Collator collator = Collator.getInstance(Locale.getDefault());
         collator.setStrength(Collator.SECONDARY); // Case insensitive, process accents etc
@@ -229,7 +299,7 @@ public class EmailProvider implements Parcelable {
         return result;
     }
 
-    private static List<EmailProvider> parseProfiles(XmlPullParser xml) {
+    private static List<EmailProvider> parseProfiles(XmlPullParser xml, boolean strict) throws IOException {
         List<EmailProvider> result = null;
 
         String lang = Locale.getDefault().getLanguage();
@@ -357,7 +427,9 @@ public class EmailProvider implements Parcelable {
 
                 eventType = xml.next();
             }
-        } catch (Throwable ex) {
+        } catch (Exception ex) {
+            if (strict)
+                throw new IOException("Invalid provider XML", ex);
             Log.e(ex);
         }
 
@@ -432,7 +504,7 @@ public class EmailProvider implements Parcelable {
         if (PROPRIETARY.contains(domain))
             throw new IllegalArgumentException(context.getString(R.string.title_no_standard));
 
-        List<EmailProvider> providers = loadProfiles(context);
+        List<EmailProvider> providers = loadProfiles(context, false);
         for (EmailProvider provider : providers)
             if (provider.enabled && provider.domain != null)
                 for (String d : provider.domain)
@@ -1595,6 +1667,26 @@ public class EmailProvider implements Parcelable {
         String privacy;
         String prompt;
         Map<String, String> parameters;
+
+        boolean canSignIn(Context context) {
+            if (TextUtils.isEmpty(clientId) || TextUtils.isEmpty(redirectUri) ||
+                    !hasHttpsEndpoint(authorizationEndpoint) || !hasHttpsEndpoint(tokenEndpoint))
+                return false;
+            if (canUsePublishedSignIn(context))
+                return true;
+
+            Uri redirect = Uri.parse(redirectUri);
+            return context.getPackageName().equals(redirect.getScheme()) && redirect.isHierarchical();
+        }
+
+        private boolean hasHttpsEndpoint(String endpoint) {
+            if (TextUtils.isEmpty(endpoint))
+                return false;
+
+            Uri uri = Uri.parse(endpoint.replace("{tenant}", "common"));
+            return "https".equals(uri.getScheme()) && !TextUtils.isEmpty(uri.getHost()) &&
+                    uri.getUserInfo() == null;
+        }
 
         boolean askTenant() {
             return (authorizationEndpoint.contains("{tenant}") ||

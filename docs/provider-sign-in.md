@@ -1,0 +1,18 @@
+# Kontoeinrichtung und OAuth
+
+Unter **Einstellungen → E-Mail-Konto hinzufügen** stehen automatische Servererkennung, manuelles IMAP, POP3 und die Anmeldung beim Anbieter zur Auswahl. Die Servererkennung und die manuellen Varianten nutzen FairEmails vorhandene IMAP-, POP3- und SMTP-Verbindungen. Je nach Anbieter oder Kontorichtlinie ist dafür ein App-Passwort erforderlich.
+
+## Eigenes Anbieterprofil
+
+**Beim E-Mail-Anbieter anmelden → Anbieterprofil importieren** öffnet die Android-Dateiauswahl. Ein Profil folgt dem Format der von FairEmail verwendeten `providers.xml`. Gib dem Profil eine eindeutige ID aus Buchstaben, Ziffern, Punkten, Unterstrichen oder Bindestrichen. Verwende die Zugangsdaten einer für diese App registrierten OAuth-Anwendung. Das Profil legt fest, welche OAuth- und Mailserver die App bei dieser Anmeldung anspricht. Das Profil braucht HTTPS-Adressen für Autorisierung und Token-Austausch. [XML-Format und Hintergrund](https://github.com/M66B/FairEmail/blob/master/FAQ.md#faq111)
+
+Für Anbieter, die benutzerdefinierte URI-Schemata akzeptieren, kann die Registrierung beispielsweise die folgende Rücksprungadresse verwenden.
+
+| Build | Rücksprungadresse |
+| --- | --- |
+| Test-APK | `io.github.jfly02.fairemail.material.debug:/oauth` |
+| Eigenständig signierter Release-Build | `io.github.jfly02.fairemail.material:/oauth` |
+
+Trage im XML unter `redirectUri` dieselbe Adresse ein wie beim Anbieter. Die Liste zeigt OAuth-Profile an, deren Rücksprungadresse zur installierten App passt. Der Import ersetzt die zuvor importierte Profildatei erst nach erfolgreicher Prüfung des XML. Die automatische Servererkennung verwendet die eingebauten Anbieterprofile und die vorhandene Netzwerkerkennung. Erstellte Mail-Konten referenzieren ihre Profil-ID. Beim Ersetzen der Datei müssen Profile für bestehende OAuth-Konten mit derselben ID enthalten sein.
+
+Für die offiziellen FairEmail-Registrierungen gelten die Paket-ID, Signatur und Freigaben der ursprünglichen App. Bei Google und Microsoft gelten weitere Vorgaben für die eigene Registrierung, die erlaubten Rücksprungadressen und die notwendigen Mail-Berechtigungen. Dieser Fork bringt keine Anbieterfreigaben mit. [FairEmail-FAQ](https://github.com/M66B/FairEmail/blob/master/FAQ.md#faq147), [Google OAuth-Konfiguration](https://support.google.com/googleapi/answer/6158849), [Microsoft Entra-Rücksprungadressen](https://learn.microsoft.com/entra/identity-platform/how-to-add-redirect-uri)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_folders_find">Find folders</string>
+    <string name="redesign_folders_search_messages">Search messages</string>
+    <string name="redesign_folders_no_match">No matching folders</string>
+    <string name="redesign_folders_view_options">Filter and sort folders</string>
+    <string name="redesign_folders_actions_hint">Open a folder’s menu for its settings and actions.</string>
+    <string name="redesign_folders_row_actions">Actions for %1$s</string>
+    <string name="redesign_folders_account_actions">Account options</string>
+    <string name="redesign_folders_account_error">Show account error</string>
+    <string name="redesign_folder_section_details">Folder details</string>
+    <string name="redesign_folder_section_visibility">Visibility and navigation</string>
+    <string name="redesign_folder_section_alerts">Notifications</string>
+    <string name="redesign_folder_section_sync">Sync and download</string>
+    <string name="redesign_folder_section_retention">Message retention</string>
+    <string name="redesign_folder_poll_multiplier">Sync interval multiplier</string>
+    <string name="redesign_folder_actions_messages">Messages and rules</string>
+    <string name="redesign_folder_actions_sync">Sync and storage</string>
+</resources>

@@ -23,8 +23,9 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.SpannableString;
-import android.text.style.RelativeSizeSpan;
+import android.text.Spannable;
+import android.text.SpannableStringBuilder;
+import android.text.TextUtils;
 import android.text.style.StyleSpan;
 import android.util.Base64;
 import android.view.LayoutInflater;
@@ -32,10 +33,10 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
@@ -46,12 +47,15 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListUpdateCallback;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import java.io.File;
 import java.io.IOException;
 import java.security.cert.CertificateException;
 import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 public class AdapterCertificate extends RecyclerView.Adapter<AdapterCertificate.ViewHolder> {
@@ -63,17 +67,14 @@ public class AdapterCertificate extends RecyclerView.Adapter<AdapterCertificate.
 
     private List<EntityCertificate> items = new ArrayList<>();
 
-    private DateFormat TF;
+    private final DateFormat dateFormat;
 
     public class ViewHolder extends RecyclerView.ViewHolder implements View.OnLongClickListener {
         private View view;
         private TextView tvEmail;
-        private ImageView ivIntermediate;
-        private TextView tvSubject;
-        private TextView tvKeyUsage;
-        private TextView tvAfter;
-        private TextView tvBefore;
-        private TextView tvExpired;
+        private TextView status;
+        private TextView type;
+        private View actions;
 
         private TwoStateOwner powner = new TwoStateOwner(owner, "CertificatePopup");
 
@@ -82,28 +83,20 @@ public class AdapterCertificate extends RecyclerView.Adapter<AdapterCertificate.
 
             view = itemView.findViewById(R.id.clItem);
             tvEmail = itemView.findViewById(R.id.tvEmail);
-            ivIntermediate = itemView.findViewById(R.id.ivIntermediate);
-            tvSubject = itemView.findViewById(R.id.tvSubject);
-            tvKeyUsage = itemView.findViewById(R.id.tvKeyUsage);
-            tvAfter = itemView.findViewById(R.id.tvAfter);
-            tvBefore = itemView.findViewById(R.id.tvBefore);
-            tvExpired = itemView.findViewById(R.id.tvExpired);
+            status = itemView.findViewById(R.id.certificate_status);
+            type = itemView.findViewById(R.id.certificate_type);
+            actions = itemView.findViewById(R.id.certificate_actions);
         }
 
         @Override
         public boolean onLongClick(View v) {
-            int pos = getAdapterPosition();
+            int pos = getBindingAdapterPosition();
             if (pos == RecyclerView.NO_POSITION)
                 return false;
 
             final EntityCertificate certificate = items.get(pos);
 
-            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, view);
-
-            SpannableString ss = new SpannableString(certificate.email);
-            ss.setSpan(new StyleSpan(Typeface.ITALIC), 0, ss.length(), 0);
-            ss.setSpan(new RelativeSizeSpan(0.9f), 0, ss.length(), 0);
-            popupMenu.getMenu().add(Menu.NONE, 0, 0, ss).setEnabled(false);
+            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, v);
 
             popupMenu.getMenu().add(Menu.NONE, R.string.title_share, 1, R.string.title_share);
             if (!Helper.isPlayStoreInstall())
@@ -121,7 +114,12 @@ public class AdapterCertificate extends RecyclerView.Adapter<AdapterCertificate.
                         onActionAnalyze();
                         return true;
                     } else if (id == R.string.title_delete) {
-                        onActionDelete();
+                        new MaterialAlertDialogBuilder(context)
+                                .setTitle(R.string.redesign_certificate_delete)
+                                .setMessage(label(certificate))
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.title_delete, (dialog, which) -> onActionDelete())
+                                .show();
                         return true;
                     }
                     return false;
@@ -183,7 +181,8 @@ public class AdapterCertificate extends RecyclerView.Adapter<AdapterCertificate.
 
                         @Override
                         protected void onExecuted(Bundle args, String cert) {
-                            Helper.view(context, Uri.parse("https://lapo.it/asn1js/#" + cert), true);
+                            if (cert != null)
+                                Helper.view(context, Uri.parse("https://lapo.it/asn1js/#" + cert), true);
                         }
 
                         @Override
@@ -222,48 +221,97 @@ public class AdapterCertificate extends RecyclerView.Adapter<AdapterCertificate.
         }
 
         private void wire() {
+            view.setOnClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position != RecyclerView.NO_POSITION)
+                    showDetails(items.get(position));
+            });
             view.setOnLongClickListener(this);
+            actions.setOnClickListener(this::onLongClick);
         }
 
         private void unwire() {
+            view.setOnClickListener(null);
             view.setOnLongClickListener(null);
+            actions.setOnClickListener(null);
         }
 
         private void bindTo(EntityCertificate certificate) {
-            tvEmail.setText(certificate.email);
-            tvEmail.setTypeface(certificate.intermediate ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
-            ivIntermediate.setVisibility(certificate.intermediate ? View.VISIBLE : View.INVISIBLE);
+            tvEmail.setText(label(certificate));
+            type.setVisibility(certificate.intermediate ? View.VISIBLE : View.GONE);
 
-            String subject = certificate.subject;
-            String algo = certificate.getSigAlgName();
-            if (algo != null)
-                subject = algo.replaceAll("(?i)With", "/") + " " + subject;
-            tvSubject.setText(subject);
+            long now = System.currentTimeMillis();
+            boolean pending = (certificate.after != null && now <= certificate.after);
+            boolean expired = (certificate.before != null && now > certificate.before);
+            if (pending)
+                status.setText(context.getString(R.string.redesign_certificate_not_yet_valid,
+                        dateFormat.format(new Date(certificate.after))));
+            else if (expired)
+                status.setText(R.string.redesign_certificate_expired);
+            else if (certificate.before == null)
+                status.setText(R.string.redesign_certificate_dates_unknown);
+            else
+                status.setText(context.getString(R.string.redesign_certificate_expires,
+                        dateFormat.format(new Date(certificate.before))));
+            status.setTextColor(MaterialColors.getColor(status, expired || pending
+                    ? androidx.appcompat.R.attr.colorError
+                    : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        }
 
-            List<String> keyUsage = certificate.getKeyUsage();
-            StringBuilder sb = new StringBuilder();
+        private String label(EntityCertificate certificate) {
+            if (!TextUtils.isEmpty(certificate.email))
+                return certificate.email;
+            return (TextUtils.isEmpty(certificate.subject) ? certificate.fingerprint : certificate.subject);
+        }
+
+        private void showDetails(EntityCertificate certificate) {
+            SpannableStringBuilder details = new SpannableStringBuilder();
+            if (certificate.intermediate)
+                appendDetail(details, R.string.redesign_certificate_intermediate, null);
             if (certificate.isSelfSigned())
-                sb.append("(selfSigned)");
-            for (String usage : keyUsage) {
-                if (sb.length() > 0)
-                    sb.append(' ');
-                sb.append('(').append(usage).append(')');
-            }
-            tvKeyUsage.setText(sb.toString());
-            tvKeyUsage.setVisibility(sb.length() > 0 ? View.VISIBLE : View.GONE);
+                appendDetail(details, R.string.redesign_certificate_self_signed, null);
+            if (!TextUtils.isEmpty(certificate.subject))
+                appendDetail(details, R.string.redesign_certificate_subject, certificate.subject);
+            String signature = certificate.getSigAlgName();
+            if (!TextUtils.isEmpty(signature))
+                appendDetail(details, R.string.redesign_certificate_signature, signature);
+            List<String> keyUsage = certificate.getKeyUsage();
+            if (!keyUsage.isEmpty())
+                appendDetail(details, R.string.redesign_certificate_usage, TextUtils.join(", ", keyUsage));
+            if (certificate.after != null)
+                appendDetail(details, R.string.redesign_certificate_from, dateFormat.format(new Date(certificate.after)));
+            if (certificate.before != null)
+                appendDetail(details, R.string.redesign_certificate_until, dateFormat.format(new Date(certificate.before)));
+            appendDetail(details, R.string.redesign_certificate_fingerprint, certificate.fingerprint);
 
-            tvAfter.setText(certificate.after == null ? null : TF.format(certificate.after));
-            tvBefore.setText(certificate.before == null ? null : TF.format(certificate.before));
-            tvExpired.setVisibility(certificate.isExpired() ? View.VISIBLE : View.GONE);
+            AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+                    .setTitle(label(certificate))
+                    .setMessage(details)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            TextView message = dialog.findViewById(android.R.id.message);
+            if (message != null)
+                message.setTextIsSelectable(true);
+        }
+
+        private void appendDetail(SpannableStringBuilder details, int label, String value) {
+            if (details.length() > 0)
+                details.append("\n\n");
+            int start = details.length();
+            details.append(context.getText(label));
+            details.setSpan(new StyleSpan(Typeface.BOLD), start, details.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (!TextUtils.isEmpty(value))
+                details.append("\n").append(value);
         }
     }
 
     AdapterCertificate(Fragment parentFragment) {
+        this.parentFragment = parentFragment;
         this.context = parentFragment.getContext();
         this.owner = parentFragment.getViewLifecycleOwner();
         this.inflater = LayoutInflater.from(parentFragment.getContext());
 
-        this.TF = Helper.getDateTimeInstance(context, SimpleDateFormat.SHORT, SimpleDateFormat.SHORT);
+        this.dateFormat = Helper.getDateTimeInstance(context, DateFormat.SHORT, DateFormat.SHORT);
 
         setHasStableIds(true);
 

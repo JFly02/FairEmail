@@ -23,20 +23,26 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class FragmentDialogContactDelete extends FragmentDialogBase {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        return new AlertDialog.Builder(getContext())
-                .setIcon(R.drawable.twotone_warning_24)
-                .setTitle(getString(R.string.title_delete_contacts))
-                .setMessage(getString(R.string.title_delete_contacts_remark))
-                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+        Bundle args = requireArguments();
+        boolean removingBlocked = args.getBoolean("junk");
+        String accountName = args.getString("account_name");
+        String scope = args.getLong("account", -1L) < 0
+                ? getString(R.string.redesign_contact_all_accounts)
+                : TextUtils.isEmpty(accountName) ? getString(R.string.redesign_contact_one_account) : accountName;
+        return new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(removingBlocked ? R.string.redesign_contact_delete_blocked : R.string.title_delete_contacts)
+                .setMessage(getString(R.string.redesign_contact_delete_scope, scope))
+                .setPositiveButton(R.string.title_delete, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         new SimpleTask<Void>() {

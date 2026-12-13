@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="specialist_new_rule">New rule</string>
+    <string name="specialist_new_template">New template</string>
+    <string name="specialist_rule_details">Details</string>
+    <string name="specialist_rule_conditions">Conditions</string>
+    <string name="specialist_rule_condition_hint">Set what a message must match.</string>
+    <string name="specialist_rule_action_hint">Choose what happens to matching messages.</string>
+    <string name="specialist_rule_test">Test rule</string>
+    <string name="specialist_rule_empty">No rules for this folder</string>
+    <string name="specialist_rule_empty_hint">Create a rule to automate a task for incoming mail.</string>
+    <string name="specialist_template_empty">No templates yet</string>
+    <string name="specialist_template_empty_hint">Save text you write often and reuse it in a message.</string>
+    <string name="specialist_list_no_results">No matches found</string>
+    <string name="specialist_list_no_results_hint">Try a different search term.</string>
+    <string name="specialist_template_search">Search templates</string>
+    <string name="specialist_template_content">Content</string>
+    <string name="specialist_template_organization">Organization</string>
+    <string name="specialist_template_usage">Where to use this template</string>
+    <string name="specialist_template_insert">Insert</string>
+    <string name="specialist_template_insert_image">Insert image</string>
+    <string name="specialist_template_insert_link">Insert link</string>
+    <string name="specialist_template_insert_placeholder">Insert placeholder</string>
+    <string name="specialist_template_review">Check writing</string>
+    <string name="specialist_rule_menu_for">Actions for rule %1$s</string>
+    <string name="specialist_template_menu_for">Actions for template %1$s</string>
+    <string name="specialist_rule_disabled">Disabled</string>
+</resources>

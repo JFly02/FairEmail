@@ -560,6 +560,14 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
         }
     }
 
+    void openProviderImport() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                .setType("*/*");
+        startActivityForResult(Helper.getChooser(this, intent), REQUEST_IMPORT_PROVIDERS);
+    }
+
     private void handleImportProviders(Intent data) {
         Bundle args = new Bundle();
         args.putParcelable("uri", data.getData());
@@ -571,10 +579,11 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
 
                 Log.i("Reading URI=" + uri);
                 ContentResolver resolver = context.getContentResolver();
-                InputStream is = resolver.openInputStream(uri);
-                if (is == null)
-                    throw new FileNotFoundException(uri.toString());
-                EmailProvider.importProfiles(is, context);
+                try (InputStream is = resolver.openInputStream(uri)) {
+                    if (is == null)
+                        throw new FileNotFoundException(uri.toString());
+                    EmailProvider.importProfiles(is, context);
+                }
 
                 return null;
             }
@@ -592,6 +601,11 @@ public class ActivitySetup extends ActivityBase implements FragmentManager.OnBac
     }
 
     private void onGmail(Intent intent) {
+        if (!EmailProvider.canUsePublishedSignIn(this)) {
+            ToastEx.makeText(this, R.string.material_account_provider_unavailable, Toast.LENGTH_LONG).show();
+            return;
+        }
+
         FragmentGmail fragment = new FragmentGmail();
         fragment.setArguments(intent.getExtras());
         FragmentTransaction fragmentTransaction = getSupportFragmentManager().beginTransaction();

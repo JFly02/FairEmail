@@ -30,6 +30,17 @@ Zur Bestandsaufnahme gehören alle Einstellungsseiten, die statischen Menüresso
 
 Jede bisherige Seite hat einen Zielbereich. Stabile Seiten-IDs, Intent-Tabs, View-IDs, Einstellungsschlüssel und die bestehenden Listener bleiben die Verbindung zu FairEmails Funktionslogik. Dadurch greifen Verweise aus Benachrichtigungen und anderen Bildschirmen auf dieselben Einstellungen zu. Die Suche verwendet lokalisierte Ressourcentexte und berücksichtigt manuelle Einrichtung unter Host, Port, CC und BCC. Der Index lässt sich mit `python3 scripts/update_settings_catalog.py` aktualisieren.
 
+## Ordner, Regeln, Vorlagen und Kontakte
+
+| Aufgabe | Einstieg im Fork |
+| --- | --- |
+| Ordner finden oder verwalten | In der Ordnerliste gibt es ein eigenes Suchfeld. Jede Zeile hat ein Aktionsmenü für Eigenschaften, Regeln und Synchronisation. Der Editor hält Speichern im Sichtbereich. |
+| Regeln bearbeiten | Details, Bedingungen und Aktion sind direkt anwählbar. Testen und Speichern bleiben unten erreichbar. |
+| Vorlagen schreiben | Name und Inhalt stehen oben. Anhänge, Bilder, Links und Platzhalter sind unter Einfügen erreichbar. |
+| Kontakte verwalten | Kontakte und blockierte Absender haben eigene Ansichten. Suche und Kontofilter arbeiten zusammen. |
+| Zertifikate verwalten | Die Liste lässt sich nach Adresse, Name oder Fingerabdruck filtern. Gültigkeit und Aktionen stehen beim betreffenden Zertifikat. |
+| Konto einrichten | Die Einrichtung bietet Servererkennung, IMAP, POP3 und Anbieteranmeldung als getrennte Wege. [Anbieterprofile und OAuth](provider-sign-in.md) |
+
 ## Kontextmenüs und Formulare
 
 | Oberfläche | Vorhandene Funktionen | Ziel für die Bedienung |

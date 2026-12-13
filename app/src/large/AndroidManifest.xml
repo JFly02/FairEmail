@@ -595,7 +595,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="${namespace}" />
+                <data android:scheme="${applicationId}" />
             </intent-filter>
 
             <intent-filter>

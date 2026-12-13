@@ -132,6 +132,7 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
 
         private View vwLevel;
         private ImageButton ibExpander;
+        private ImageButton folderActions;
 
         private ImageView ivUnified;
         private ImageView ivSubscribed;
@@ -174,6 +175,7 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
 
             vwLevel = itemView.findViewById(R.id.vwLevel);
             ibExpander = itemView.findViewById(R.id.ibExpander);
+            folderActions = itemView.findViewById(R.id.folder_row_actions);
 
             ivUnified = itemView.findViewById(R.id.ivUnified);
             ivSubscribed = itemView.findViewById(R.id.ivSubscribed);
@@ -211,6 +213,8 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
             view.setOnClickListener(this);
             view.setOnLongClickListener(this);
             ibExpander.setOnClickListener(this);
+            if (folderActions != null)
+                folderActions.setOnClickListener(this);
             if (tvMessages != null)
                 tvMessages.setOnClickListener(this);
             if (ibMessages != null)
@@ -233,6 +237,8 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
             view.setOnClickListener(null);
             view.setOnLongClickListener(null);
             ibExpander.setOnClickListener(null);
+            if (folderActions != null)
+                folderActions.setOnClickListener(null);
             if (tvMessages != null)
                 tvMessages.setOnClickListener(null);
             if (ibMessages != null)
@@ -343,6 +349,12 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                         EntityFolder.SENT.equals(folder.type) &&
                         (folder.auto_add == null || folder.auto_add)
                         ? View.VISIBLE : View.GONE);
+            }
+
+            if (folderActions != null) {
+                folderActions.setVisibility(folder.local || folder.tbd != null ? View.GONE : View.VISIBLE);
+                folderActions.setContentDescription(context.getString(
+                        R.string.redesign_folders_row_actions, folder.getDisplayName(context)));
             }
 
             int cunseen = (folder.collapsed ? folder.childs_unseen : 0);
@@ -480,7 +492,9 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                     return;
 
                 int id = view.getId();
-                if (id == R.id.ibExpander) {
+                if (id == R.id.folder_row_actions) {
+                    onLongClick(view);
+                } else if (id == R.id.ibExpander) {
                     onCollapse(folder, pos);
                 } else if (show_flagged &&
                         (id == R.id.tvMessages || id == R.id.ibMessages)) {
@@ -600,7 +614,8 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
             boolean debug = prefs.getBoolean("debug", false);
 
             int order = 1;
-            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, view);
+            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, v);
+            Menu folderMenu = popupMenu.getMenu();
 
             String title;
             if (folder.last_sync == null)
@@ -613,88 +628,108 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
             SpannableString ss = new SpannableString(title);
             ss.setSpan(new StyleSpan(Typeface.ITALIC), 0, ss.length(), 0);
             ss.setSpan(new RelativeSizeSpan(0.9f), 0, ss.length(), 0);
-            popupMenu.getMenu().add(Menu.NONE, 0, 0, ss).setEnabled(false);
-
-            if (folder.selectable)
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_synchronize_now, order++, R.string.title_synchronize_now);
+            folderMenu.add(Menu.NONE, 0, 0, ss).setEnabled(false);
 
             if (folder.selectable) {
-                if (folder.account != null && folder.accountProtocol == EntityAccount.TYPE_IMAP) {
-                    popupMenu.getMenu().add(Menu.NONE, R.string.title_synchronize_more, order++, R.string.title_synchronize_more);
+                folderMenu.add(Menu.NONE, R.string.title_edit_properties, order++, R.string.title_edit_properties);
+                folderMenu.add(Menu.NONE, R.string.title_synchronize_now, order++, R.string.title_synchronize_now);
+                folderMenu.add(Menu.NONE, R.string.title_mark_all_read, order++, R.string.title_mark_all_read);
+            }
 
-                    popupMenu.getMenu().add(Menu.NONE, R.string.title_delete_local, order++, R.string.title_delete_local);
-                    popupMenu.getMenu().add(Menu.NONE, R.string.title_delete_browsed, order++, R.string.title_delete_browsed);
+            boolean imapFolder = folder.account != null && folder.accountProtocol == EntityAccount.TYPE_IMAP;
+            boolean notificationOptions = imapFolder && folder.notify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
+            boolean messageTransfer = folder.accountProtocol == EntityAccount.TYPE_POP ||
+                    (folder.selectable && (debug || BuildConfig.DEBUG));
+            boolean rules = folder.accountProtocol == EntityAccount.TYPE_POP ||
+                    (folder.selectable && imapFolder && !folder.read_only);
+            boolean empty = folder.selectable &&
+                    (EntityFolder.TRASH.equals(folder.type) || EntityFolder.JUNK.equals(folder.type));
+
+            Menu visibility = (folder.selectable && (folder.account != null || parentFragment instanceof FragmentFolders)
+                    ? folderMenu.addSubMenu(Menu.NONE, R.string.redesign_folder_section_visibility, order++, R.string.redesign_folder_section_visibility)
+                    : folderMenu);
+            Menu sync = (folder.selectable && imapFolder
+                    ? folderMenu.addSubMenu(Menu.NONE, R.string.redesign_folder_actions_sync, order++, R.string.redesign_folder_actions_sync)
+                    : folderMenu);
+            Menu messages = (messageTransfer || rules || empty
+                    ? folderMenu.addSubMenu(Menu.NONE, R.string.redesign_folder_actions_messages, order++, R.string.redesign_folder_actions_messages)
+                    : folderMenu);
+            Menu notifications = (notificationOptions && folder.selectable
+                    ? folderMenu.addSubMenu(Menu.NONE, R.string.redesign_folder_section_alerts, order++, R.string.redesign_folder_section_alerts)
+                    : visibility);
+
+            if (folder.selectable) {
+                if (imapFolder) {
+                    sync.add(Menu.NONE, R.string.title_synchronize_more, order++, R.string.title_synchronize_more);
+
+                    sync.add(Menu.NONE, R.string.title_delete_local, order++, R.string.title_delete_local);
+                    sync.add(Menu.NONE, R.string.title_delete_browsed, order++, R.string.title_delete_browsed);
                     if (!perform_expunge || BuildConfig.DEBUG)
-                        popupMenu.getMenu().add(Menu.NONE, R.string.title_expunge, order++, R.string.title_expunge);
+                        sync.add(Menu.NONE, R.string.title_expunge, order++, R.string.title_expunge);
                 }
 
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_mark_all_read, order++, R.string.title_mark_all_read);
-
                 if (EntityFolder.TRASH.equals(folder.type))
-                    popupMenu.getMenu().add(Menu.NONE, R.string.title_empty_trash, order++, R.string.title_empty_trash);
+                    messages.add(Menu.NONE, R.string.title_empty_trash, order++, R.string.title_empty_trash);
                 else if (EntityFolder.JUNK.equals(folder.type))
-                    popupMenu.getMenu().add(Menu.NONE, R.string.title_empty_spam, order++, R.string.title_empty_spam);
+                    messages.add(Menu.NONE, R.string.title_empty_spam, order++, R.string.title_empty_spam);
 
-                if (folder.account != null && folder.accountProtocol == EntityAccount.TYPE_IMAP)
-                    popupMenu.getMenu().add(Menu.FIRST + 1, R.string.title_synchronize_enabled, order++, R.string.title_synchronize_enabled)
+                if (imapFolder)
+                    sync.add(Menu.FIRST + 1, R.string.title_synchronize_enabled, order++, R.string.title_synchronize_enabled)
                             .setCheckable(true).setChecked(folder.synchronize);
 
                 if (folder.account != null) {
-                    popupMenu.getMenu().add(Menu.FIRST + 1, R.string.title_notify_folder, order++, R.string.title_notify_folder)
+                    notifications.add(Menu.FIRST + 1, R.string.title_notify_folder, order++, R.string.title_notify_folder)
                             .setCheckable(true).setChecked(folder.notify);
 
-                    popupMenu.getMenu().add(Menu.FIRST + 1, R.string.title_unified_folder, order++, R.string.title_unified_folder)
+                    visibility.add(Menu.FIRST + 1, R.string.title_unified_folder, order++, R.string.title_unified_folder)
                             .setCheckable(true).setChecked(folder.unified);
 
-                    popupMenu.getMenu().add(Menu.FIRST + 1, R.string.title_navigation_folder, order++, R.string.title_navigation_folder)
+                    visibility.add(Menu.FIRST + 1, R.string.title_navigation_folder, order++, R.string.title_navigation_folder)
                             .setCheckable(true).setChecked(folder.navigation);
                 }
 
-                if (folder.account != null && folder.accountProtocol == EntityAccount.TYPE_IMAP) {
+                if (imapFolder) {
                     boolean subscriptions = prefs.getBoolean("subscriptions", false);
                     if (subscriptions && !folder.read_only)
-                        popupMenu.getMenu().add(Menu.FIRST + 1, R.string.title_subscribe, order++, R.string.title_subscribe)
+                        sync.add(Menu.FIRST + 1, R.string.title_subscribe, order++, R.string.title_subscribe)
                                 .setCheckable(true).setChecked(folder.subscribed != null && folder.subscribed);
 
                     if (!folder.read_only) {
-                        popupMenu.getMenu().add(Menu.NONE, R.string.title_edit_rules, order++, R.string.title_edit_rules);
-                        popupMenu.getMenu().add(Menu.NONE, R.string.title_execute_rules, order++, R.string.title_execute_rules);
+                        messages.add(Menu.NONE, R.string.title_edit_rules, order++, R.string.title_edit_rules);
+                        messages.add(Menu.NONE, R.string.title_execute_rules, order++, R.string.title_execute_rules);
                     }
                 }
 
                 if (parentFragment instanceof FragmentFolders)
-                    popupMenu.getMenu().add(Menu.NONE, R.string.title_edit_color, order++, R.string.title_edit_color);
+                    visibility.add(Menu.NONE, R.string.title_edit_color, order++, R.string.title_edit_color);
 
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_edit_properties, order++, R.string.title_edit_properties);
-
-                if (folder.account != null && folder.accountProtocol == EntityAccount.TYPE_IMAP) {
-                    if (folder.notify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (imapFolder) {
+                    if (notificationOptions) {
                         String channelId = EntityFolder.getNotificationChannelId(folder.id);
                         NotificationManager nm = Helper.getSystemService(context, NotificationManager.class);
                         NotificationChannel channel = nm.getNotificationChannel(channelId);
                         if (channel == null)
-                            popupMenu.getMenu().add(Menu.NONE, R.string.title_create_channel, order++, R.string.title_create_channel);
+                            notifications.add(Menu.NONE, R.string.title_create_channel, order++, R.string.title_create_channel);
                         else {
-                            popupMenu.getMenu().add(Menu.NONE, R.string.title_edit_channel, order++, R.string.title_edit_channel);
-                            popupMenu.getMenu().add(Menu.NONE, R.string.title_delete_channel, order++, R.string.title_delete_channel);
+                            notifications.add(Menu.NONE, R.string.title_edit_channel, order++, R.string.title_edit_channel);
+                            notifications.add(Menu.NONE, R.string.title_delete_channel, order++, R.string.title_delete_channel);
                         }
                     }
                 }
             }
 
             if (folder.accountProtocol == EntityAccount.TYPE_POP) {
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_edit_rules, order++, R.string.title_edit_rules);
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_execute_rules, order++, R.string.title_execute_rules);
+                messages.add(Menu.NONE, R.string.title_edit_rules, order++, R.string.title_edit_rules);
+                messages.add(Menu.NONE, R.string.title_execute_rules, order++, R.string.title_execute_rules);
             }
 
-            if (folder.accountProtocol == EntityAccount.TYPE_POP ||
-                    (folder.selectable && (debug || BuildConfig.DEBUG))) {
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_export_messages, order++, R.string.title_export_messages);
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_import_messages, order++, R.string.title_import_messages);
+            if (messageTransfer) {
+                messages.add(Menu.NONE, R.string.title_export_messages, order++, R.string.title_export_messages);
+                messages.add(Menu.NONE, R.string.title_import_messages, order++, R.string.title_import_messages);
             }
 
             if (!folder.selectable)
-                popupMenu.getMenu()
+                folderMenu
                         .add(Menu.NONE, R.string.title_hide_folder, order++, R.string.title_hide_folder)
                         .setCheckable(true)
                         .setChecked(folder.hide);
@@ -705,7 +740,7 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                     if (child.selectable)
                         children++;
             if (children > 0) {
-                SubMenu submenu = popupMenu.getMenu()
+                SubMenu submenu = folderMenu
                         .addSubMenu(Menu.NONE, Menu.NONE, order++, R.string.title_synchronize_subfolders);
 
                 submenu.add(Menu.FIRST, R.string.title_synchronize_now, 1, R.string.title_synchronize_now);
@@ -724,16 +759,16 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                     submenu.add(Menu.FIRST, R.string.title_edit_color, 13, R.string.title_edit_color);
             }
 
-            if (folder.account != null && folder.accountProtocol == EntityAccount.TYPE_IMAP)
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_create_sub_folder, order++, R.string.title_create_sub_folder)
+            if (imapFolder)
+                folderMenu.add(Menu.NONE, R.string.title_create_sub_folder, order++, R.string.title_create_sub_folder)
                         .setEnabled(folder.inferiors);
 
             if (folder.selectable && Shortcuts.can(context))
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_pin, order++, R.string.title_pin);
+                folderMenu.add(Menu.NONE, R.string.title_pin, order++, R.string.title_pin);
 
             if (!folder.read_only && EntityFolder.USER.equals(folder.type) &&
                     (folder.child_refs == null || folder.child_refs.isEmpty()))
-                popupMenu.getMenu().add(Menu.NONE, R.string.title_delete, order++, R.string.title_delete);
+                folderMenu.add(Menu.NONE, R.string.title_delete, order++, R.string.title_delete);
 
             popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
                 @Override

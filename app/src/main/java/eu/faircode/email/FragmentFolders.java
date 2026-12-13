@@ -33,7 +33,9 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -41,22 +43,20 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.widget.SearchView;
 import androidx.constraintlayout.widget.Group;
 import androidx.core.app.NotificationCompat;
 import androidx.core.view.MenuCompat;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.Observer;
-import androidx.lifecycle.OnLifecycleEvent;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
@@ -67,6 +67,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
@@ -102,6 +103,7 @@ public class FragmentFolders extends FragmentBase {
     private ImageButton ibHintActions;
     private ImageButton ibHintSync;
     private RecyclerView rvFolder;
+    private TextView noFolders;
     private ContentLoadingProgressBar pbWait;
     private Group grpHintActions;
     private Group grpHintSync;
@@ -122,6 +124,22 @@ public class FragmentFolders extends FragmentBase {
     private boolean show_flagged = false;
     private String searching = null;
     private AdapterFolder adapter;
+    private final RecyclerView.AdapterDataObserver folderResults = new RecyclerView.AdapterDataObserver() {
+        @Override
+        public void onChanged() {
+            updateEmptyState();
+        }
+
+        @Override
+        public void onItemRangeInserted(int positionStart, int itemCount) {
+            updateEmptyState();
+        }
+
+        @Override
+        public void onItemRangeRemoved(int positionStart, int itemCount) {
+            updateEmptyState();
+        }
+    };
 
     private NumberFormat NF = NumberFormat.getNumberInstance();
 
@@ -162,6 +180,9 @@ public class FragmentFolders extends FragmentBase {
                 selectedModel.select(null);
         }
 
+        if (savedInstanceState != null)
+            searching = savedInstanceState.getString("fair:searching");
+
         setTitle(R.string.page_folders);
     }
 
@@ -177,6 +198,8 @@ public class FragmentFolders extends FragmentBase {
         ibHintActions = view.findViewById(R.id.ibHintActions);
         ibHintSync = view.findViewById(R.id.ibHintSync);
         rvFolder = view.findViewById(R.id.rvFolder);
+        noFolders = view.findViewById(R.id.folder_list_empty);
+        ViewCompat.setAccessibilityLiveRegion(noFolders, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
         pbWait = view.findViewById(R.id.pbWait);
         grpHintActions = view.findViewById(R.id.grpHintActions);
         grpHintSync = view.findViewById(R.id.grpHintSync);
@@ -311,6 +334,33 @@ public class FragmentFolders extends FragmentBase {
 
         adapter = new AdapterFolder(this, account, unified, primary, compact, show_hidden, show_flagged, null);
         rvFolder.setAdapter(adapter);
+        adapter.registerAdapterDataObserver(folderResults);
+
+        TextInputEditText folderSearch = view.findViewById(R.id.folder_list_search);
+        folderSearch.setText(searching);
+        folderSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+                searching = text.toString();
+                adapter.search(searching);
+                updateEmptyState();
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+            }
+        });
+        folderSearch.setOnEditorActionListener((field, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_SEARCH)
+                return false;
+            Helper.hideKeyboard(field);
+            folderSearch.clearFocus();
+            return true;
+        });
 
         fabAdd.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -428,8 +478,6 @@ public class FragmentFolders extends FragmentBase {
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
 
-        if (savedInstanceState != null)
-            searching = savedInstanceState.getString("fair:searching");
         adapter.search(searching);
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
@@ -475,6 +523,7 @@ public class FragmentFolders extends FragmentBase {
                         fabAdd.setTag(!imap);
                         fabAdd.show();
                     }
+                    invalidateOptionsMenu();
                 }
             });
 
@@ -491,8 +540,22 @@ public class FragmentFolders extends FragmentBase {
 
                 pbWait.setVisibility(View.GONE);
                 grpReady.setVisibility(View.VISIBLE);
+                updateEmptyState();
             }
         });
+    }
+
+    @Override
+    public void onDestroyView() {
+        adapter.unregisterAdapterDataObserver(folderResults);
+        super.onDestroyView();
+    }
+
+    private void updateEmptyState() {
+        boolean empty = grpReady.getVisibility() == View.VISIBLE && adapter.getItemCount() == 0;
+        noFolders.setText(TextUtils.isEmpty(searching)
+                ? R.string.title_no_folders : R.string.redesign_folders_no_match);
+        noFolders.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 
     private void onSwipeRefresh() {
@@ -613,80 +676,6 @@ public class FragmentFolders extends FragmentBase {
     public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         inflater.inflate(R.menu.menu_folders, menu);
 
-        MenuItem menuSearch = menu.findItem(R.id.menu_search_folder);
-        SearchView searchView = (SearchView) menuSearch.getActionView();
-
-        if (searchView != null)
-            searchView.setQueryHint(getString(R.string.title_search));
-
-        final String search = searching;
-        view.post(new RunnableEx("folders:search") {
-            @Override
-            public void delegate() {
-                if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
-                    return;
-
-                if (TextUtils.isEmpty(search))
-                    menuSearch.collapseActionView();
-                else {
-                    menuSearch.expandActionView();
-                    searchView.setQuery(search, true);
-                }
-            }
-        });
-
-        getViewLifecycleOwner().getLifecycle().addObserver(new LifecycleObserver() {
-            @OnLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-            public void onDestroyed() {
-                menuSearch.collapseActionView();
-                getViewLifecycleOwner().getLifecycle().removeObserver(this);
-            }
-        });
-
-        if (searchView != null)
-            searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                @Override
-                public boolean onQueryTextChange(String newText) {
-                    if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                        searching = newText;
-                        adapter.search(newText);
-                    }
-                    return true;
-                }
-
-                @Override
-                public boolean onQueryTextSubmit(String query) {
-                    if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                        searching = query;
-                        adapter.search(query);
-                    }
-                    return true;
-                }
-            });
-
-        ActionBar actionBar = getSupportActionBar();
-        Context actionBarContext = (actionBar == null ? getContext() : actionBar.getThemedContext());
-        LayoutInflater infl = LayoutInflater.from(actionBarContext);
-
-        ImageButton ibSearch = (ImageButton) infl.inflate(R.layout.action_button, null);
-        ibSearch.setId(View.generateViewId());
-        ibSearch.setImageResource(R.drawable.twotone_search_24);
-        ibSearch.setContentDescription(getString(R.string.title_legend_search));
-        ibSearch.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                onMenuSearch();
-            }
-        });
-        ibSearch.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View view) {
-                onMenuSearchFolder(menu.findItem(R.id.menu_search_folder));
-                return true;
-            }
-        });
-        menu.findItem(R.id.menu_search).setActionView(ibSearch);
-
         MenuCompat.setGroupDividerEnabled(menu, true);
         super.onCreateOptionsMenu(menu, inflater);
     }
@@ -710,6 +699,7 @@ public class FragmentFolders extends FragmentBase {
                 .setVisible(subscriptions);
         menu.findItem(R.id.menu_sort_unread_atop).setChecked(sort_unread_atop);
         menu.findItem(R.id.menu_sort_sync).setChecked(sort_sync);
+        menu.findItem(R.id.menu_folder_account_actions).setVisible(account >= 0);
         menu.findItem(R.id.menu_apply_all).setVisible(account >= 0 && imap);
         menu.findItem(R.id.menu_edit_account_name).setVisible(account >= 0);
         menu.findItem(R.id.menu_edit_account_color).setVisible(account >= 0);
@@ -749,9 +739,6 @@ public class FragmentFolders extends FragmentBase {
             return true;
         } else if (itemId == R.id.menu_sort_sync) {
             onMenuSortSync();
-            return true;
-        } else if (itemId == R.id.menu_search_folder) {
-            onMenuSearchFolder(item);
             return true;
         } else if (itemId == R.id.menu_apply_all) {
             onMenuApplyToAll();
@@ -869,13 +856,6 @@ public class FragmentFolders extends FragmentBase {
         prefs.edit().putBoolean("sort_sync", sort_sync).apply();
         invalidateOptionsMenu();
         adapter.setSortSync(sort_sync);
-    }
-
-    private void onMenuSearchFolder(MenuItem item) {
-        if (item.isActionViewExpanded())
-            item.collapseActionView();
-        else
-            item.expandActionView();
     }
 
     private void onMenuApplyToAll() {

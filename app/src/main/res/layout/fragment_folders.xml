@@ -15,6 +15,31 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/folder_list_search_container"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:hint="@string/redesign_folders_find"
+                app:endIconMode="clear_text"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:startIconDrawable="@drawable/twotone_search_24">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/folder_list_search"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:inputType="textNoSuggestions"
+                    android:maxLines="1"
+                    android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+
             <TextView
                 android:id="@+id/tvHintActions"
                 android:layout_width="0dp"
@@ -22,11 +47,11 @@
                 android:gravity="center_vertical"
                 android:minHeight="36dp"
                 android:padding="6dp"
-                android:text="@string/title_hint_folder_actions"
+                android:text="@string/redesign_folders_actions_hint"
                 android:textAppearance="@style/TextAppearance.AppCompat.Small"
                 app:layout_constraintEnd_toStartOf="@+id/ibHintActions"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintTop_toBottomOf="@id/folder_list_search_container" />
 
             <ImageButton
                 android:id="@+id/ibHintActions"
@@ -88,7 +113,7 @@
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:clipToPadding="false"
-                android:paddingTop="6dp"
+                android:paddingTop="8dp"
                 android:paddingBottom="90dp"
                 android:scrollbarStyle="outsideOverlay"
                 android:scrollbars="none"
@@ -101,6 +126,20 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/vSeparatorSync" />
+
+            <TextView
+                android:id="@+id/folder_list_empty"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="24dp"
+                android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/rvFolder"
+                app:layout_constraintEnd_toEndOf="@id/rvFolder"
+                app:layout_constraintStart_toStartOf="@id/rvFolder"
+                app:layout_constraintTop_toTopOf="@id/rvFolder" />
 
             <eu.faircode.email.ContentLoadingProgressBar
                 android:id="@+id/pbWait"
@@ -139,11 +178,11 @@
         android:layout_height="wrap_content"
         android:layout_gravity="end|bottom"
         android:layout_margin="@dimen/fab_padding"
-        android:contentDescription="@string/title_add"
-        android:tooltipText="@string/title_add"
-        app:backgroundTint="?attr/colorFabBackground"
+        android:contentDescription="@string/title_create_folder"
+        android:tooltipText="@string/title_create_folder"
+        app:backgroundTint="?attr/colorPrimaryContainer"
         app:srcCompat="@drawable/twotone_create_new_folder_24"
-        app:tint="?attr/colorFabForeground" />
+        app:tint="?attr/colorOnPrimaryContainer" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabCompose"
@@ -163,8 +202,8 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal|bottom"
         android:layout_margin="@dimen/fab_padding"
-        android:contentDescription="@string/title_compose"
-        android:tooltipText="@string/title_compose"
+        android:contentDescription="@string/redesign_folders_account_error"
+        android:tooltipText="@string/redesign_folders_account_error"
         app:backgroundTint="?attr/colorWarning"
         app:srcCompat="@drawable/twotone_warning_24"
         app:tint="?attr/colorFabForeground" />

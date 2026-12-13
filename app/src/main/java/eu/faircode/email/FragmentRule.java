@@ -63,11 +63,11 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.Group;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.json.JSONException;
@@ -194,7 +194,9 @@ public class FragmentRule extends FragmentBase {
     private EditText etContent;
     private TextView tvUrlHint;
 
-    private BottomNavigationView bottom_navigation;
+    private View bottom_navigation;
+    private View sections;
+    private boolean loaded;
     private ContentLoadingProgressBar pbWait;
 
     private Group grpReady;
@@ -413,6 +415,10 @@ public class FragmentRule extends FragmentBase {
         tvUrlHint = view.findViewById(R.id.tvUrlHint);
 
         bottom_navigation = view.findViewById(R.id.bottom_navigation);
+        sections = view.findViewById(R.id.specialist_rule_sections);
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.specialist_rule_details_title), true);
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.specialist_rule_conditions_title), true);
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.tvAction), true);
 
         pbWait = view.findViewById(R.id.pbWait);
 
@@ -960,26 +966,16 @@ public class FragmentRule extends FragmentBase {
             extras.add("$" + extra + "$");
         tvUrlHint.setText(getString(R.string.title_rule_url_hint, TextUtils.join(", ", extras)));
 
-        bottom_navigation.setOnNavigationItemSelectedListener(new BottomNavigationView.OnNavigationItemSelectedListener() {
-            @Override
-            public boolean onNavigationItemSelected(@NonNull MenuItem menuItem) {
-                int itemId = menuItem.getItemId();
-                if (itemId == R.id.action_delete) {
-                    onActionDelete();
-                    return true;
-                } else if (itemId == R.id.action_check) {
-                    onActionCheck();
-                    return true;
-                } else if (itemId == R.id.action_save) {
-                    onActionSave();
-                    return true;
-                }
-                return false;
-            }
-        });
+        view.findViewById(R.id.specialist_rule_details).setOnClickListener(v -> showSection(R.id.specialist_rule_details_title));
+        view.findViewById(R.id.specialist_rule_conditions).setOnClickListener(v -> showSection(R.id.specialist_rule_conditions_title));
+        view.findViewById(R.id.specialist_rule_action).setOnClickListener(v -> showSection(R.id.tvAction));
+        view.findViewById(R.id.action_check).setOnClickListener(v -> onActionCheck());
+        view.findViewById(R.id.action_save).setOnClickListener(v -> onActionSave());
 
         // Initialize
         tvFolder.setText(null);
+        loaded = false;
+        sections.setVisibility(View.GONE);
         bottom_navigation.setVisibility(View.GONE);
         grpReady.setVisibility(View.GONE);
         grpAge.setVisibility(View.GONE);
@@ -1083,12 +1079,30 @@ public class FragmentRule extends FragmentBase {
     }
 
     @Override
+    public void onPrepareOptionsMenu(@NonNull Menu menu) {
+        menu.findItem(R.id.action_delete).setVisible(loaded && id >= 0);
+        super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.menu_help) {
             onMenuHelp();
             return true;
+        } else if (item.getItemId() == R.id.action_delete && loaded && id >= 0) {
+            onActionDelete();
+            return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void showSection(int heading) {
+        View focus = view.findFocus();
+        if (focus instanceof EditText) {
+            Helper.hideKeyboard(focus);
+            focus.clearFocus();
+        }
+        scrollTo(heading, -6);
     }
 
     private void onMenuHelp() {
@@ -1596,9 +1610,10 @@ public class FragmentRule extends FragmentBase {
                 } finally {
                     grpReady.setVisibility(View.VISIBLE);
                     grpAge.setVisibility(cbDaily.isChecked() ? View.VISIBLE : View.GONE);
-                    if (id < 0)
-                        bottom_navigation.getMenu().removeItem(R.id.action_delete);
+                    loaded = true;
+                    sections.setVisibility(View.VISIBLE);
                     bottom_navigation.setVisibility(View.VISIBLE);
+                    invalidateOptionsMenu();
                 }
             }
 

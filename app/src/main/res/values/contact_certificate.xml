@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_contact_people">Contacts</string>
+    <string name="redesign_contact_search">Search names, addresses or groups</string>
+    <string name="redesign_contact_all_accounts">All accounts</string>
+    <string name="redesign_contact_account_filter">Account · %1$s</string>
+    <string name="redesign_contact_one_account">One account</string>
+    <string name="redesign_contact_clear_filter">Show all accounts</string>
+    <string name="redesign_contact_add_blocked">Add blocked sender</string>
+    <string name="redesign_contact_empty">No local contacts</string>
+    <string name="redesign_contact_empty_blocked">No blocked senders</string>
+    <string name="redesign_contact_no_matches">No matching contacts</string>
+    <string name="redesign_contact_actions">Contact actions</string>
+    <string name="redesign_contact_add_favorite">Mark as favorite</string>
+    <string name="redesign_contact_remove_favorite">Remove from favorites</string>
+    <string name="redesign_contact_allow_favorite">Allow as favorite again</string>
+    <string name="redesign_contact_find_mail">Find messages</string>
+    <string name="redesign_contact_kind">Contact type</string>
+    <string name="redesign_contact_delete_blocked">Delete all blocked senders?</string>
+    <string name="redesign_contact_delete_scope">Applies to %1$s, including entries hidden by your search.</string>
+    <plurals name="redesign_contact_interactions">
+        <item quantity="one">%1$d interaction</item>
+        <item quantity="other">%1$d interactions</item>
+    </plurals>
+
+    <string name="redesign_certificate_title">Public certificates</string>
+    <string name="redesign_certificate_search">Search email, subject or fingerprint</string>
+    <string name="redesign_certificate_import">Import certificate</string>
+    <string name="redesign_certificate_empty">No imported public certificates</string>
+    <string name="redesign_certificate_no_matches">No matching certificates</string>
+    <string name="redesign_certificate_actions">Certificate actions</string>
+    <string name="redesign_certificate_intermediate">Intermediate certificate</string>
+    <string name="redesign_certificate_expires">Expires %1$s</string>
+    <string name="redesign_certificate_expired">Expired</string>
+    <string name="redesign_certificate_not_yet_valid">Valid from %1$s</string>
+    <string name="redesign_certificate_dates_unknown">Expiration date unavailable</string>
+    <string name="redesign_certificate_subject">Subject</string>
+    <string name="redesign_certificate_signature">Signature algorithm</string>
+    <string name="redesign_certificate_usage">Key usage</string>
+    <string name="redesign_certificate_from">Valid from</string>
+    <string name="redesign_certificate_until">Valid until</string>
+    <string name="redesign_certificate_fingerprint">SHA-256 fingerprint</string>
+    <string name="redesign_certificate_self_signed">Self-signed</string>
+    <string name="redesign_certificate_delete">Delete certificate?</string>
+</resources>

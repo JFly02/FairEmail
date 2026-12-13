@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="material_account_detect">Find server settings automatically</string>
+    <string name="material_account_provider">Sign in with an email provider</string>
+    <string name="material_account_import_profile">Import provider profile</string>
+    <string name="material_account_provider_unavailable">Provider sign-in requires a profile registered for this app. Import a profile or find the server settings to connect with a password your provider accepts.</string>
+    <string name="material_account_profile_save_failed">Could not save the provider profile.</string>
+    <string name="material_account_profile_invalid">The file does not contain a valid provider profile.</string>
+</resources>

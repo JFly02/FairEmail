@@ -418,6 +418,8 @@ public class FragmentOAuth extends FragmentBase {
             final Context context = getContext();
             EmailProvider provider = EmailProvider.getProvider(context, id);
             EmailProvider.OAuth oauth = (graph ? provider.graph : provider.oauth);
+            if (oauth == null || !provider.canSignIn(context))
+                throw new IllegalArgumentException(getString(R.string.material_account_provider_unavailable));
 
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             boolean oauth_tabs = prefs.getBoolean("oauth_tabs", false);

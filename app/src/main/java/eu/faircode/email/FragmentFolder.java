@@ -40,13 +40,11 @@ import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.Group;
 import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 
@@ -57,7 +55,6 @@ import java.util.Objects;
 
 public class FragmentFolder extends FragmentBase {
     private ViewGroup view;
-    private ScrollView scroll;
 
     private TextView tvParent;
     private EditText etName;
@@ -88,10 +85,10 @@ public class FragmentFolder extends FragmentBase {
     private ContentLoadingProgressBar pbSave;
     private TextView tvInboxRootHint;
     private ContentLoadingProgressBar pbWait;
-    private Group grpImap;
-    private Group grpParent;
-    private Group grpPoll;
-    private Group grpAutoDelete;
+    private View grpImap;
+    private View grpParent;
+    private View grpPoll;
+    private View grpAutoDelete;
 
     private long id = -1;
     private boolean imap = true;
@@ -119,11 +116,11 @@ public class FragmentFolder extends FragmentBase {
     @Override
     @Nullable
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        setSubtitle(id < 0 ? R.string.title_new_folder : R.string.title_edit_folder);
+        setTitle(id < 0 ? R.string.title_new_folder : R.string.title_edit_folder);
+        setSubtitle(null);
         setHasOptionsMenu(true);
 
         view = (ViewGroup) inflater.inflate(R.layout.fragment_folder, container, false);
-        scroll = view.findViewById(R.id.scroll);
 
         // Get controls
         etName = view.findViewById(R.id.etName);
@@ -319,6 +316,8 @@ public class FragmentFolder extends FragmentBase {
             protected void onExecuted(Bundle args, Pair<EntityFolder, EntityFolder> data) {
                 EntityFolder parent = data.first;
                 EntityFolder folder = data.second;
+                if (folder != null)
+                    setSubtitle(folder.getDisplayName(requireContext()));
                 int interval = args.getInt("interval", EntityAccount.DEFAULT_KEEP_ALIVE_INTERVAL);
 
                 int sync_days = (folder == null ? (parent == null ? EntityFolder.DEFAULT_SYNC : parent.sync_days) : folder.sync_days);
@@ -413,14 +412,6 @@ public class FragmentFolder extends FragmentBase {
                     break;
                 case REQUEST_SAVE_CHANGES:
                     if (resultCode == RESULT_OK) {
-                        getMainHandler().post(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
-                                    return;
-                                scroll.smoothScrollTo(0, btnSave.getBottom());
-                            }
-                        });
                         onSave(false);
                     } else
                         finish();

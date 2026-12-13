@@ -673,6 +673,7 @@ public class FragmentMessages extends FragmentBase
         ibSnoozed = view.findViewById(R.id.ibSnoozed);
         etSearch = view.findViewById(R.id.etSearch);
         bottom_navigation = view.findViewById(R.id.bottom_navigation);
+        bottom_navigation.setItemActiveIndicatorEnabled(false);
 
         pbWait = view.findViewById(R.id.pbWait);
         grpAirplane = view.findViewById(R.id.grpAirplane);
@@ -2102,7 +2103,7 @@ public class FragmentMessages extends FragmentBase
         ibUp.setVisibility(View.GONE);
         tvDebug.setText(null);
         tvDebug.setVisibility(
-                BuildConfig.DEBUG && viewType != AdapterMessage.ViewType.THREAD
+                BuildConfig.DEBUG && prefs.getBoolean("debug", false) && viewType != AdapterMessage.ViewType.THREAD
                         ? View.VISIBLE : View.GONE);
         ibSeen.setVisibility(View.GONE);
         ibUnflagged.setVisibility(View.GONE);
@@ -5946,12 +5947,11 @@ public class FragmentMessages extends FragmentBase
             if (true || !checkDoze())
                 if (!checkReporting())
                     if (!checkReview())
-                        if (!checkFingerprint())
-                            if (true || !checkGmail())
-                                if (true || !checkOutlook())
-                                    if (!checkGMX())
-                                        if (!checkLan())
-                                            ;
+                        if (true || !checkGmail())
+                            if (true || !checkOutlook())
+                                if (!checkGMX())
+                                    if (!checkLan())
+                                        ;
 
         prefs.registerOnSharedPreferenceChangeListener(this);
         onSharedPreferenceChanged(prefs, "notifications_reminder");
@@ -6059,7 +6059,8 @@ public class FragmentMessages extends FragmentBase
             boolean pro = ActivityBilling.isPro(getContext());
             long banner_hidden = prefs.getLong("banner_hidden", 0);
             grpSupport.setVisibility(
-                    !pro && banner_hidden == 0 && viewType == AdapterMessage.ViewType.UNIFIED
+                    !pro && banner_hidden == 0 && viewType == AdapterMessage.ViewType.UNIFIED &&
+                            Helper.hasValidFingerprint(getContext())
                             ? View.VISIBLE : View.GONE);
         }
     }
@@ -6247,36 +6248,6 @@ public class FragmentMessages extends FragmentBase
             @Override
             public void onDismissed(Snackbar transientBottomBar, int event) {
                 prefs.edit().putBoolean("review_asked", true).apply();
-            }
-        });
-        snackbar.show();
-
-        return true;
-    }
-
-    private boolean checkFingerprint() {
-        Log.i("Check fingerprint");
-
-        if (Helper.hasValidFingerprint(getContext()))
-            return false;
-
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
-        if (prefs.getBoolean("third_party_notified", false))
-            return false;
-
-        final Snackbar snackbar = Helper.setSnackbarOptions(Snackbar.make(view, R.string.title_third_party, Snackbar.LENGTH_INDEFINITE));
-        snackbar.setAction(R.string.title_info, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                snackbar.dismiss();
-                Helper.viewFAQ(v.getContext(), 147);
-                prefs.edit().putBoolean("third_party_notified", true).apply();
-            }
-        });
-        snackbar.addCallback(new Snackbar.Callback() {
-            @Override
-            public void onDismissed(Snackbar transientBottomBar, int event) {
-                prefs.edit().putBoolean("third_party_notified", true).apply();
             }
         });
         snackbar.show();

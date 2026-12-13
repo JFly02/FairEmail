@@ -76,6 +76,8 @@ public class AdapterAnswer extends RecyclerView.Adapter<AdapterAnswer.ViewHolder
 
     public class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener, View.OnLongClickListener {
         private View view;
+        private View more;
+        private View statusIcons;
         private View vwColor;
         private TextView tvName;
         private ImageView ivExternal;
@@ -95,6 +97,8 @@ public class AdapterAnswer extends RecyclerView.Adapter<AdapterAnswer.ViewHolder
             super(itemView);
 
             view = itemView.findViewById(R.id.clItem);
+            more = itemView.findViewById(R.id.specialist_item_menu);
+            statusIcons = itemView.findViewById(R.id.specialist_template_status_icons);
             vwColor = itemView.findViewById(R.id.vwColor);
             tvName = itemView.findViewById(R.id.tvName);
             ivExternal = itemView.findViewById(R.id.ivExternal);
@@ -111,17 +115,19 @@ public class AdapterAnswer extends RecyclerView.Adapter<AdapterAnswer.ViewHolder
         private void wire() {
             view.setOnClickListener(this);
             view.setOnLongClickListener(this);
+            more.setOnClickListener(this::onLongClick);
         }
 
         private void unwire() {
             view.setOnClickListener(null);
             view.setOnLongClickListener(null);
+            more.setOnClickListener(null);
         }
 
         private void bindTo(EntityAnswer answer) {
-            view.setAlpha(answer.hide ? Helper.LOW_LIGHT : 1.0f);
             vwColor.setBackgroundColor(answer.color == null ? Color.TRANSPARENT : answer.color);
             tvName.setText(answer.name);
+            more.setContentDescription(context.getString(R.string.specialist_template_menu_for, answer.name));
             ivExternal.setVisibility(answer.external ? View.VISIBLE : View.GONE);
             ivHide.setVisibility(answer.hide ? View.VISIBLE : View.GONE);
             ivSnippet.setVisibility(answer.snippet ? View.VISIBLE : View.GONE);
@@ -129,6 +135,9 @@ public class AdapterAnswer extends RecyclerView.Adapter<AdapterAnswer.ViewHolder
             ivAi.setVisibility(answer.ai ? View.VISIBLE : View.GONE);
             ivReceipt.setVisibility(answer.receipt ? View.VISIBLE : View.GONE);
             ivStandard.setVisibility(answer.standard ? View.VISIBLE : View.GONE);
+            boolean hasStatus = answer.external || answer.hide || answer.snippet || answer.favorite ||
+                    answer.ai || answer.receipt || answer.standard;
+            statusIcons.setVisibility(hasStatus ? View.VISIBLE : View.GONE);
             tvLastApplied.setText(answer.last_applied == null ? null : DF.format(answer.last_applied));
             tvApplied.setText(NF.format(answer.applied));
         }
@@ -155,7 +164,7 @@ public class AdapterAnswer extends RecyclerView.Adapter<AdapterAnswer.ViewHolder
 
             final EntityAnswer answer = selected.get(pos);
 
-            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, view);
+            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, v);
 
             SpannableString ss = new SpannableString(answer.name);
             ss.setSpan(new StyleSpan(Typeface.ITALIC), 0, ss.length(), 0);

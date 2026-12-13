@@ -86,11 +86,13 @@ public class AdapterRule extends RecyclerView.Adapter<AdapterRule.ViewHolder> {
 
     public class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener, View.OnLongClickListener {
         private View view;
+        private View more;
         private ImageView ivDaily;
         private ImageView ivHeaders;
         private ImageView ivBody;
         private TextView tvName;
         private TextView tvOrder;
+        private TextView tvStatus;
         private ImageView ivStop;
         private TextView tvCondition;
         private TextView tvAction;
@@ -103,11 +105,13 @@ public class AdapterRule extends RecyclerView.Adapter<AdapterRule.ViewHolder> {
             super(itemView);
 
             view = itemView.findViewById(R.id.clItem);
+            more = itemView.findViewById(R.id.specialist_item_menu);
             ivDaily = itemView.findViewById(R.id.ivDaily);
             ivHeaders = itemView.findViewById(R.id.ivHeaders);
             ivBody = itemView.findViewById(R.id.ivBody);
             tvName = itemView.findViewById(R.id.tvName);
             tvOrder = itemView.findViewById(R.id.tvOrder);
+            tvStatus = itemView.findViewById(R.id.specialist_rule_status);
             ivStop = itemView.findViewById(R.id.ivStop);
             tvCondition = itemView.findViewById(R.id.tvCondition);
             tvAction = itemView.findViewById(R.id.tvAction);
@@ -118,11 +122,13 @@ public class AdapterRule extends RecyclerView.Adapter<AdapterRule.ViewHolder> {
         private void wire() {
             view.setOnClickListener(this);
             view.setOnLongClickListener(this);
+            more.setOnClickListener(this::onLongClick);
         }
 
         private void unwire() {
             view.setOnClickListener(null);
             view.setOnLongClickListener(null);
+            more.setOnClickListener(null);
         }
 
         private void bindTo(TupleRuleEx rule) {
@@ -132,10 +138,12 @@ public class AdapterRule extends RecyclerView.Adapter<AdapterRule.ViewHolder> {
                     EntityRule.needsBody(Arrays.asList(rule));
 
             view.setActivated(!rule.enabled);
+            tvStatus.setVisibility(rule.enabled ? View.GONE : View.VISIBLE);
             ivDaily.setVisibility(rule.daily ? View.VISIBLE : View.GONE);
             ivHeaders.setVisibility(needsHeaders ? View.VISIBLE : View.GONE);
             ivBody.setVisibility(needsBody ? View.VISIBLE : View.GONE);
             tvName.setText(rule.name);
+            more.setContentDescription(context.getString(R.string.specialist_rule_menu_for, rule.name));
             tvOrder.setText(Integer.toString(rule.order));
             ivStop.setVisibility(rule.stop ? View.VISIBLE : View.INVISIBLE);
 
@@ -353,7 +361,7 @@ public class AdapterRule extends RecyclerView.Adapter<AdapterRule.ViewHolder> {
 
             final TupleRuleEx rule = selected.get(pos);
 
-            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, view);
+            PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, v);
 
             SpannableString ss = new SpannableString(rule.name);
             ss.setSpan(new StyleSpan(Typeface.ITALIC), 0, ss.length(), 0);

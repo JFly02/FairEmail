@@ -21,90 +21,133 @@ package eu.faircode.email;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.Group;
-import androidx.lifecycle.Observer;
+import androidx.core.view.ViewCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class FragmentCertificates extends FragmentBase {
-    private RecyclerView rvCertificate;
-    private ContentLoadingProgressBar pbWait;
-    private Group grpReady;
-    private FloatingActionButton fab;
+    private static final String STATE_QUERY = "certificate_search";
 
-    private AdapterCertificate adapter;
+    private String query = "";
+    private List<EntityCertificate> certificates = Collections.emptyList();
+    private boolean loaded;
 
     @Override
-    @Nullable
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        setSubtitle(R.string.title_advanced_manage_certificates);
-        setHasOptionsMenu(true);
-
-        View view = inflater.inflate(R.layout.fragment_certificates, container, false);
-
-        // Get controls
-        rvCertificate = view.findViewById(R.id.rvCertificate);
-        pbWait = view.findViewById(R.id.pbWait);
-        grpReady = view.findViewById(R.id.grpReady);
-        fab = view.findViewById(R.id.fab);
-
-        // Wire controls
-
-        rvCertificate.setHasFixedSize(true);
-        LinearLayoutManager llm = new LinearLayoutManager(getContext());
-        rvCertificate.setLayoutManager(llm);
-
-        DividerItemDecoration itemDecorator = new DividerItemDecoration(getContext(), llm.getOrientation());
-        itemDecorator.setDrawable(getContext().getDrawable(R.drawable.divider));
-        rvCertificate.addItemDecoration(itemDecorator);
-
-        adapter = new AdapterCertificate(this);
-        rvCertificate.setAdapter(adapter);
-
-        fab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                LocalBroadcastManager lbm = LocalBroadcastManager.getInstance(getContext());
-                lbm.sendBroadcast(new Intent(ActivitySetup.ACTION_IMPORT_CERTIFICATE));
-            }
-        });
-
-        // Initialize
-        grpReady.setVisibility(View.GONE);
-        pbWait.setVisibility(View.VISIBLE);
-
-        return view;
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        if (state != null)
+            query = state.getString(STATE_QUERY, "");
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        state.putString(STATE_QUERY, query);
+        super.onSaveInstanceState(state);
+    }
 
-        DB db = DB.getInstance(getContext());
-        db.certificate().liveCertificates().observe(getViewLifecycleOwner(), new Observer<List<EntityCertificate>>() {
+    @Override
+    @NonNull
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle state) {
+        setTitle(R.string.redesign_certificate_title);
+        setSubtitle(null);
+        return inflater.inflate(R.layout.fragment_certificates, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
+        ViewCompat.setAccessibilityPaneTitle(view, getString(R.string.redesign_certificate_title));
+
+        RecyclerView list = view.findViewById(R.id.rvCertificate);
+        list.setHasFixedSize(true);
+        list.setLayoutManager(new LinearLayoutManager(requireContext()));
+        AdapterCertificate adapter = new AdapterCertificate(this);
+        list.setAdapter(adapter);
+
+        TextView empty = view.findViewById(R.id.certificate_empty);
+        ContentLoadingProgressBar wait = view.findViewById(R.id.pbWait);
+        View importCertificate = view.findViewById(R.id.certificate_import);
+        importCertificate.setOnClickListener(v -> LocalBroadcastManager.getInstance(requireContext())
+                .sendBroadcast(new Intent(ActivitySetup.ACTION_IMPORT_CERTIFICATE)));
+
+        loaded = false;
+        TextInputEditText search = view.findViewById(R.id.certificate_search_input);
+        search.setText(query);
+        search.addTextChangedListener(new TextWatcher() {
             @Override
-            public void onChanged(List<EntityCertificate> certificates) {
-                if (certificates == null)
-                    certificates = new ArrayList<>();
+            public void beforeTextChanged(CharSequence value, int start, int count, int after) {
+            }
 
-                adapter.set(certificates);
+            @Override
+            public void onTextChanged(CharSequence value, int start, int before, int count) {
+                query = value.toString();
+                if (loaded)
+                    showCertificates(adapter, empty);
+            }
 
-                pbWait.setVisibility(View.GONE);
-                grpReady.setVisibility(View.VISIBLE);
+            @Override
+            public void afterTextChanged(Editable value) {
             }
         });
+        search.setOnEditorActionListener((field, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_SEARCH)
+                return false;
+            Helper.hideKeyboard(field);
+            field.clearFocus();
+            return true;
+        });
+
+        DB.getInstance(requireContext()).certificate().liveCertificates().observe(getViewLifecycleOwner(), records -> {
+            certificates = (records == null ? Collections.emptyList() : records);
+            loaded = true;
+            wait.setVisibility(View.GONE);
+            showCertificates(adapter, empty);
+        });
+    }
+
+    @Override
+    public void onDestroyView() {
+        loaded = false;
+        certificates = Collections.emptyList();
+        super.onDestroyView();
+    }
+
+    private void showCertificates(AdapterCertificate adapter, TextView empty) {
+        String term = query.trim().toLowerCase(Locale.ROOT);
+        List<EntityCertificate> matches = certificates;
+        if (!term.isEmpty()) {
+            String fingerprintTerm = term.replace(":", "").replace(" ", "");
+            matches = new ArrayList<>();
+            for (EntityCertificate certificate : certificates) {
+                if (certificate.email.toLowerCase(Locale.ROOT).contains(term) ||
+                        (certificate.subject != null && certificate.subject.toLowerCase(Locale.ROOT).contains(term)) ||
+                        (!fingerprintTerm.isEmpty() && certificate.fingerprint.toLowerCase(Locale.ROOT)
+                                .replace(":", "").contains(fingerprintTerm)))
+                    matches.add(certificate);
+            }
+        }
+
+        adapter.set(matches);
+        empty.setText(term.isEmpty() ? R.string.redesign_certificate_empty : R.string.redesign_certificate_no_matches);
+        empty.setVisibility(matches.isEmpty() ? View.VISIBLE : View.GONE);
     }
 }

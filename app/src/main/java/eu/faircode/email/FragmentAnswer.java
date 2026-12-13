@@ -51,10 +51,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.Group;
+import androidx.core.view.ViewCompat;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.github.DetectHtml;
@@ -80,9 +79,10 @@ public class FragmentAnswer extends FragmentBase {
     private ViewButtonColor btnColor;
     private EditTextCompose etText;
     private HorizontalScrollView style_bar;
-    private BottomNavigationView bottom_navigation;
+    private View bottom_navigation;
+    private boolean canDelete;
     private ContentLoadingProgressBar pbWait;
-    private Group grpReady;
+    private View grpReady;
 
     private ArrayAdapter<String> adapterGroup;
 
@@ -143,6 +143,9 @@ public class FragmentAnswer extends FragmentBase {
 
         pbWait = view.findViewById(R.id.pbWait);
         grpReady = view.findViewById(R.id.grpReady);
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.specialist_template_content_title), true);
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.specialist_template_organization_title), true);
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.specialist_template_usage_title), true);
 
         adapterGroup = new ArrayAdapter<>(getContext(), R.layout.spinner_item1_dropdown, android.R.id.text1);
         etGroup.setThreshold(1);
@@ -180,31 +183,18 @@ public class FragmentAnswer extends FragmentBase {
 
         StyleHelper.wire(getViewLifecycleOwner(), view, etText);
 
-        bottom_navigation.setOnNavigationItemSelectedListener(new BottomNavigationView.OnNavigationItemSelectedListener() {
-            @Override
-            public boolean onNavigationItemSelected(@NonNull MenuItem menuItem) {
-                int itemId = menuItem.getItemId();
-                if (itemId == R.id.action_insert_image) {
-                    onInsertImage();
-                    return true;
-                } else if (itemId == R.id.action_attach_file) {
-                    onAttachFile();
-                    return true;
-                } else if (itemId == R.id.action_insert_link) {
-                    onInsertLink();
-                    return true;
-                } else if (itemId == R.id.action_delete) {
-                    onActionDelete();
-                    return true;
-                } else if (itemId == R.id.action_save) {
-                    onActionSave();
-                    return true;
-                }
+        view.findViewById(R.id.specialist_template_insert).setOnClickListener(this::onInsertMenu);
+        View save = view.findViewById(R.id.action_save);
+        save.setOnClickListener(v -> onActionSave());
+        save.setOnLongClickListener(v -> {
+            if (!LanguageTool.isEnabled(v.getContext()))
                 return false;
-            }
+            onLanguageTool();
+            return true;
         });
 
         // Initialize
+        canDelete = false;
         etLabel.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
         cbAI.setVisibility(View.GONE);
         cbExternal.setVisibility(View.GONE);
@@ -297,8 +287,8 @@ public class FragmentAnswer extends FragmentBase {
                 adapterGroup.clear();
                 adapterGroup.addAll(args.getStringArrayList("groups"));
 
-                if (answer == null)
-                    bottom_navigation.getMenu().removeItem(R.id.action_delete);
+                canDelete = (id >= 0 && answer != null);
+                invalidateOptionsMenu();
 
                 if (ActivityAnswer.canAnswer(context))
                     cbExternal.setVisibility(View.VISIBLE);
@@ -320,32 +310,30 @@ public class FragmentAnswer extends FragmentBase {
     public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         inflater.inflate(R.menu.menu_answer, menu);
 
-        Menu smenu = menu.findItem(R.id.menu_placeholders).getSubMenu();
-
-        List<String> names = EntityAnswer.getCustomPlaceholders(getContext());
-        for (int i = 0; i < names.size(); i++)
-            smenu.add(Menu.FIRST, i + 1, i + 1, names.get(i));
-
         super.onCreateOptionsMenu(menu, inflater);
     }
 
     @Override
     public void onPrepareOptionsMenu(@NonNull Menu menu) {
-        menu.findItem(R.id.menu_placeholder_firstname).setVisible(BuildConfig.DEBUG);
-        menu.findItem(R.id.menu_placeholder_lastname).setVisible(BuildConfig.DEBUG);
-
-        bottom_navigation.findViewById(R.id.action_save).setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                if (LanguageTool.isEnabled(v.getContext())) {
-                    onLanguageTool();
-                    return true;
-                } else
-                    return false;
-            }
-        });
-
+        menu.findItem(R.id.action_delete).setVisible(canDelete);
+        menu.findItem(R.id.specialist_template_review).setVisible(
+                grpReady.getVisibility() == View.VISIBLE && LanguageTool.isEnabled(requireContext()));
         super.onPrepareOptionsMenu(menu);
+    }
+
+    private void onInsertMenu(View anchor) {
+        PopupMenuLifecycle popup = new PopupMenuLifecycle(requireContext(), getViewLifecycleOwner(), anchor);
+        popup.inflate(R.menu.action_answer);
+        Menu placeholders = popup.getMenu().findItem(R.id.menu_placeholders).getSubMenu();
+        placeholders.findItem(R.id.menu_placeholder_firstname).setVisible(BuildConfig.DEBUG);
+        placeholders.findItem(R.id.menu_placeholder_lastname).setVisible(BuildConfig.DEBUG);
+
+        List<String> names = EntityAnswer.getCustomPlaceholders(getContext());
+        for (int i = 0; i < names.size(); i++)
+            placeholders.add(Menu.FIRST, i + 1, i + 1, names.get(i));
+
+        popup.setOnMenuItemClickListener(this::onOptionsItemSelected);
+        popup.show();
     }
 
     @Override
@@ -358,6 +346,21 @@ public class FragmentAnswer extends FragmentBase {
             int itemId = item.getItemId();
             if (itemId == R.id.menu_help) {
                 onMenuHelp();
+                return true;
+            } else if (itemId == R.id.action_insert_image) {
+                onInsertImage();
+                return true;
+            } else if (itemId == R.id.action_attach_file) {
+                onAttachFile();
+                return true;
+            } else if (itemId == R.id.action_insert_link) {
+                onInsertLink();
+                return true;
+            } else if (itemId == R.id.action_delete && canDelete) {
+                onActionDelete();
+                return true;
+            } else if (itemId == R.id.specialist_template_review) {
+                onLanguageTool();
                 return true;
             } else if (itemId == R.id.menu_placeholder_name) {
                 onMenuPlaceholder("$name$");

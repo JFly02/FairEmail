@@ -14,7 +14,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/activatableItemBackground"
             android:foreground="?attr/selectableItemBackground"
-            android:padding="6dp">
+            android:paddingStart="12dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="10dp">
 
             <ImageView
                 android:id="@+id/ivDaily"
@@ -31,7 +34,7 @@
                 android:id="@+id/ivHeaders"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="@string/title_rule_daily"
+                android:contentDescription="@string/title_rule_header"
                 app:layout_constraintBottom_toBottomOf="@+id/ivStop"
                 app:layout_constraintStart_toEndOf="@id/ivDaily"
                 app:layout_constraintTop_toTopOf="@+id/ivStop"
@@ -42,7 +45,7 @@
                 android:id="@+id/ivBody"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="@string/title_rule_daily"
+                android:contentDescription="@string/title_rule_body"
                 app:layout_constraintBottom_toBottomOf="@+id/ivStop"
                 app:layout_constraintStart_toEndOf="@id/ivHeaders"
                 app:layout_constraintTop_toTopOf="@+id/ivStop"
@@ -55,9 +58,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="Name"
-                android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 app:layout_constraintBottom_toBottomOf="@+id/ivStop"
                 app:layout_constraintEnd_toStartOf="@+id/tvOrder"
                 app:layout_constraintStart_toEndOf="@id/ivBody"
@@ -70,7 +73,7 @@
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
                 android:text="Order"
-                android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
                 app:layout_constraintBottom_toBottomOf="@+id/ivStop"
                 app:layout_constraintEnd_toStartOf="@+id/ivStop"
                 app:layout_constraintTop_toTopOf="@+id/ivStop" />
@@ -80,26 +83,57 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:contentDescription="@string/title_legend_stop"
+                app:layout_constraintEnd_toStartOf="@id/specialist_item_menu"
+                app:layout_constraintTop_toTopOf="@id/specialist_item_menu"
+                app:layout_constraintBottom_toBottomOf="@id/specialist_item_menu"
+                app:srcCompat="@drawable/twotone_stop_24" />
+
+            <ImageButton
+                android:id="@+id/specialist_item_menu"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/title_more"
+                android:padding="12dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_stop_24" />
+                app:srcCompat="@drawable/twotone_more_24"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <androidx.constraintlayout.widget.Barrier
+                android:id="@+id/specialist_rule_item_header_bottom"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                app:barrierDirection="bottom"
+                app:constraint_referenced_ids="tvName,specialist_item_menu" />
+
+            <TextView
+                android:id="@+id/specialist_rule_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/specialist_rule_disabled"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/specialist_rule_item_header_bottom" />
 
             <TextView
                 android:id="@+id/tvCondition"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:text="Condition"
-                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tvName" />
+                app:layout_constraintTop_toBottomOf="@id/specialist_rule_status" />
 
             <TextView
                 android:id="@+id/tvAction"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:text="Action"
-                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvCondition" />
@@ -109,8 +143,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
+                android:layout_marginTop="4dp"
                 android:text="Jan 1, 12:34"
-                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
                 app:layout_constraintEnd_toStartOf="@id/tvApplied"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvAction" />
@@ -119,8 +155,10 @@
                 android:id="@+id/tvApplied"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:text="123"
-                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvAction" />
         </androidx.constraintlayout.widget.ConstraintLayout>

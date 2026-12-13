@@ -11,7 +11,7 @@ final class RedesignSettingsIndex {
 
     static RedesignSettingsCatalog.Option[] buildOptions() {
         return new RedesignSettingsCatalog.Option[]{
-                new RedesignSettingsCatalog.Option(0, R.id.btnQuick, R.string.title_setup_wizard),
+                new RedesignSettingsCatalog.Option(0, R.id.btnQuick, R.string.redesign_settings_add_account),
                 new RedesignSettingsCatalog.Option(0, R.id.tvManual, R.string.title_setup_manual),
                 new RedesignSettingsCatalog.Option(0, R.id.btnAccount, R.string.title_setup_accounts),
                 new RedesignSettingsCatalog.Option(0, R.id.tvImap, R.string.title_imap),

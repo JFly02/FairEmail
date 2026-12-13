@@ -451,6 +451,8 @@ public class FragmentCompose extends FragmentBase {
         ibAnswer = view.findViewById(R.id.menu_style_insert_answer);
         media_bar = view.findViewById(R.id.media_bar);
         bottom_navigation = view.findViewById(R.id.bottom_navigation);
+        media_bar.setItemActiveIndicatorEnabled(false);
+        bottom_navigation.setItemActiveIndicatorEnabled(false);
 
         pbWait = view.findViewById(R.id.pbWait);
         grpHeader = view.findViewById(R.id.grpHeader);
@@ -2604,7 +2606,7 @@ public class FragmentCompose extends FragmentBase {
                 ? LabelVisibilityMode.LABEL_VISIBILITY_UNLABELED
                 : LabelVisibilityMode.LABEL_VISIBILITY_LABELED);
         ViewGroup.LayoutParams params = bottom_navigation.getLayoutParams();
-        params.height = Helper.dp2pixels(view.getContext(), compact ? 36 : 56);
+        params.height = Helper.dp2pixels(view.getContext(), compact ? 48 : 72);
         bottom_navigation.setLayoutParams(params);
     }
 

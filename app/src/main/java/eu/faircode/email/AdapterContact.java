@@ -28,15 +28,11 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.BitmapFactory;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.ContactsContract;
-import android.text.SpannableString;
 import android.text.TextUtils;
-import android.text.style.RelativeSizeSpan;
-import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -58,13 +54,17 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListUpdateCallback;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
-import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 import javax.mail.Address;
 import javax.mail.internet.InternetAddress;
@@ -72,12 +72,12 @@ import javax.mail.internet.InternetAddress;
 public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHolder> {
     private Fragment parentFragment;
 
-    private Context context;
+    private final Context context;
     private LifecycleOwner owner;
     private LayoutInflater inflater;
-    private boolean contacts;
-    private int colorAccent;
-    private int textColorSecondary;
+    private final boolean contacts;
+    private final Runnable resultsChanged;
+    private int filterVersion;
 
     private String search = null;
     private Long account;
@@ -86,17 +86,17 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
     private List<TupleContactEx> all = new ArrayList<>();
     private List<TupleContactEx> selected = new ArrayList<>();
 
-    private NumberFormat NF = NumberFormat.getNumberInstance();
-
-    public class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener, View.OnLongClickListener {
+    public class ViewHolder extends RecyclerView.ViewHolder implements View.OnLongClickListener {
         private View view;
         private ImageView ivType;
         private ImageView ivAvatar;
         private TextView tvName;
         private TextView tvEmail;
+        private TextView metadata;
         private TextView tvTimes;
         private TextView tvLast;
         private ImageView ivFavorite;
+        private View actions;
 
         private TwoStateOwner powner = new TwoStateOwner(owner, "ContactPopup");
 
@@ -108,9 +108,11 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
             ivAvatar = itemView.findViewById(R.id.ivAvatar);
             tvName = itemView.findViewById(R.id.tvName);
             tvEmail = itemView.findViewById(R.id.tvEmail);
+            metadata = itemView.findViewById(R.id.contact_metadata);
             tvTimes = itemView.findViewById(R.id.tvTimes);
             tvLast = itemView.findViewById(R.id.tvLast);
             ivFavorite = itemView.findViewById(R.id.ivFavorite);
+            actions = itemView.findViewById(R.id.contact_actions);
         }
 
         Rect getItemRect() {
@@ -122,18 +124,24 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
         }
 
         private void wire() {
-            view.setOnClickListener(this);
+            view.setOnClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position != RecyclerView.NO_POSITION)
+                    editContact(selected.get(position));
+            });
             view.setOnLongClickListener(this);
+            actions.setOnClickListener(this::onLongClick);
+            ivFavorite.setOnClickListener(v -> toggleFavorite());
         }
 
         private void unwire() {
             view.setOnClickListener(null);
             view.setOnLongClickListener(null);
+            actions.setOnClickListener(null);
+            ivFavorite.setOnClickListener(null);
         }
 
         private void bindTo(TupleContactEx contact) {
-            view.setAlpha(contact.state == EntityContact.STATE_IGNORE ? Helper.LOW_LIGHT : 1.0f);
-
             if (contact.type == EntityContact.TYPE_FROM) {
                 ivType.setImageResource(R.drawable.twotone_call_received_24);
                 ivType.setContentDescription(context.getString(R.string.title_accessibility_from));
@@ -154,51 +162,57 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 ivType.setTooltipText(ivType.getContentDescription());
 
-            if (contact.avatar == null || !contacts)
-                ivAvatar.setImageDrawable(null);
-            else {
+            ivAvatar.setImageResource(R.drawable.twotone_person_24);
+            if (contact.avatar != null && contacts) {
                 ContentResolver resolver = context.getContentResolver();
                 Uri lookupUri = Uri.parse(contact.avatar);
                 try (InputStream is = ContactsContract.Contacts.openContactPhotoInputStream(
                         resolver, lookupUri, false)) {
-                    ivAvatar.setImageBitmap(BitmapFactory.decodeStream(is));
+                    if (is != null) {
+                        android.graphics.Bitmap avatar = BitmapFactory.decodeStream(is);
+                        if (avatar != null)
+                            ivAvatar.setImageBitmap(avatar);
+                    }
                 } catch (Throwable ex) {
                     Log.e(ex);
                 }
             }
 
-            tvName.setText(contact.name == null ? "-" : contact.name + (contact.group == null ? "" : "/" + contact.group));
-            tvEmail.setText(contact.email + "/" + contact.accountName);
-            tvTimes.setText(NF.format(contact.times_contacted));
+            boolean hasName = !TextUtils.isEmpty(contact.name);
+            tvName.setText(hasName ? contact.name : contact.email);
+            tvEmail.setText(contact.email);
+            tvEmail.setVisibility(hasName ? View.VISIBLE : View.GONE);
+            metadata.setText(TextUtils.isEmpty(contact.group)
+                    ? contact.accountName : contact.accountName + " · " + contact.group);
+            int interactions = contact.times_contacted;
+            tvTimes.setText(context.getResources().getQuantityString(
+                    R.plurals.redesign_contact_interactions, interactions, interactions));
             tvLast.setText(contact.last_contacted == null ? null
                     : Helper.getRelativeTimeSpanString(context, contact.last_contacted));
 
-            ivFavorite.setImageResource(contact.state == EntityContact.STATE_FAVORITE
-                    ? R.drawable.baseline_star_24 : R.drawable.twotone_star_border_24);
-            ivFavorite.setImageTintList(ColorStateList.valueOf(
-                    contact.state == EntityContact.STATE_FAVORITE ? colorAccent : textColorSecondary));
-            ivFavorite.setContentDescription(contact.state == EntityContact.STATE_FAVORITE
-                    ? context.getString(R.string.title_accessibility_flagged) : null);
-            ivFavorite.setVisibility(contact.type == EntityContact.TYPE_JUNK ||
-                    contact.type == EntityContact.TYPE_NO_JUNK
+            boolean favorite = (contact.state == EntityContact.STATE_FAVORITE);
+            boolean ignored = (contact.state == EntityContact.STATE_IGNORE);
+            ivFavorite.setImageResource(favorite ? R.drawable.baseline_star_24
+                    : ignored ? R.drawable.twotone_person_off_24 : R.drawable.twotone_star_border_24);
+            ivFavorite.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(ivFavorite,
+                    favorite ? com.google.android.material.R.attr.colorSecondary
+                            : com.google.android.material.R.attr.colorOnSurfaceVariant)));
+            int favoriteLabel = favorite ? R.string.redesign_contact_remove_favorite
+                    : ignored ? R.string.redesign_contact_allow_favorite : R.string.redesign_contact_add_favorite;
+            ivFavorite.setContentDescription(context.getString(favoriteLabel));
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(ivFavorite, ivFavorite.getContentDescription());
+            ivFavorite.setVisibility(contact.type == EntityContact.TYPE_JUNK || contact.type == EntityContact.TYPE_NO_JUNK
                     ? View.GONE : View.VISIBLE);
-
-            //view.requestLayout();
         }
 
-        @Override
-        public void onClick(View view) {
-            int pos = getAdapterPosition();
+        private void toggleFavorite() {
+            int pos = getBindingAdapterPosition();
             if (pos == RecyclerView.NO_POSITION)
                 return;
 
             TupleContactEx contact = selected.get(pos);
-            if (contact.state == EntityContact.STATE_DEFAULT)
-                contact.state = EntityContact.STATE_FAVORITE;
-            else if (contact.state == EntityContact.STATE_FAVORITE)
-                contact.state = EntityContact.STATE_IGNORE;
-            else
-                contact.state = EntityContact.STATE_DEFAULT;
+            contact.state = (contact.state == EntityContact.STATE_DEFAULT
+                    ? EntityContact.STATE_FAVORITE : EntityContact.STATE_DEFAULT);
 
             notifyItemChanged(pos);
 
@@ -232,7 +246,7 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
 
         @Override
         public boolean onLongClick(View view) {
-            int pos = getAdapterPosition();
+            int pos = getBindingAdapterPosition();
             if (pos == RecyclerView.NO_POSITION)
                 return false;
 
@@ -246,15 +260,12 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
             PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, powner, view);
 
             int order = 0;
-            SpannableString ss = new SpannableString(contact.email);
-            ss.setSpan(new StyleSpan(Typeface.ITALIC), 0, ss.length(), 0);
-            ss.setSpan(new RelativeSizeSpan(0.9f), 0, ss.length(), 0);
-            popupMenu.getMenu().add(Menu.NONE, 0, order++, ss).setEnabled(false);
-
             if (!TextUtils.isEmpty(contact.identityEmail)) {
                 String via = context.getString(R.string.title_via, contact.identityEmail);
                 popupMenu.getMenu().add(Menu.NONE, 0, order++, via).setEnabled(false);
             }
+            popupMenu.getMenu().add(Menu.NONE, R.string.title_edit_contact, order++, R.string.title_edit_contact);
+            popupMenu.getMenu().add(Menu.NONE, R.string.redesign_contact_find_mail, order++, R.string.redesign_contact_find_mail);
 
             if (contact.state != EntityContact.STATE_IGNORE &&
                     contact.type != EntityContact.TYPE_JUNK &&
@@ -264,8 +275,6 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
             popupMenu.getMenu().add(Menu.NONE, R.string.title_clipboard_copy, order++, R.string.title_clipboard_copy); // should be system whitelisted
             if (Shortcuts.can(context))
                 popupMenu.getMenu().add(Menu.NONE, R.string.title_pin, order++, R.string.title_pin);
-            popupMenu.getMenu().add(Menu.NONE, R.string.title_edit_contact, order++, R.string.title_edit_contact);
-            popupMenu.getMenu().add(Menu.NONE, R.string.title_search, order++, R.string.title_search);
             popupMenu.getMenu().add(Menu.NONE, R.string.title_delete, order++, R.string.title_delete);
 
             popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -285,13 +294,18 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
                         onActionPin();
                         return true;
                     } else if (itemId == R.string.title_edit_contact) {
-                        onActionEdit();
+                        editContact(contact);
                         return true;
-                    } else if (itemId == R.string.title_search) {
+                    } else if (itemId == R.string.redesign_contact_find_mail) {
                         onActionSearch();
                         return true;
                     } else if (itemId == R.string.title_delete) {
-                        onActionDelete();
+                        new MaterialAlertDialogBuilder(context)
+                                .setTitle(R.string.title_delete_contact)
+                                .setMessage(contact.email)
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.title_delete, (dialog, which) -> onActionDelete())
+                                .show();
                         return true;
                     }
                     return false;
@@ -358,21 +372,6 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
                     Shortcuts.requestPinShortcut(context, builder.build());
                 }
 
-                private void onActionEdit() {
-                    Bundle args = new Bundle();
-                    args.putLong("id", contact.id);
-                    args.putLong("account", contact.account);
-                    args.putInt("type", contact.type);
-                    args.putString("email", contact.email);
-                    args.putString("name", contact.name);
-                    args.putString("group", contact.group);
-
-                    FragmentDialogContactEdit fragment = new FragmentDialogContactEdit();
-                    fragment.setArguments(args);
-                    fragment.setTargetFragment(parentFragment, FragmentContacts.REQUEST_EDIT_CONTACT);
-                    fragment.show(parentFragment.getParentFragmentManager(), "contact:edit");
-                }
-
                 private void onActionSearch() {
                     Intent search = new Intent(context, ActivityView.class)
                             .putExtra(Intent.EXTRA_PROCESS_TEXT, contact.email)
@@ -412,9 +411,24 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
 
             return true;
         }
+
+        private void editContact(TupleContactEx contact) {
+            Bundle args = new Bundle();
+            args.putLong("id", contact.id);
+            args.putLong("account", contact.account);
+            args.putInt("type", contact.type);
+            args.putString("email", contact.email);
+            args.putString("name", contact.name);
+            args.putString("group", contact.group);
+
+            FragmentDialogContactEdit fragment = new FragmentDialogContactEdit();
+            fragment.setArguments(args);
+            fragment.setTargetFragment(parentFragment, FragmentContacts.REQUEST_EDIT_CONTACT);
+            fragment.show(parentFragment.getParentFragmentManager(), "contact:edit");
+        }
     }
 
-    AdapterContact(Fragment parentFragment) {
+    AdapterContact(Fragment parentFragment, Runnable resultsChanged) {
         this.parentFragment = parentFragment;
 
         this.context = parentFragment.getContext();
@@ -422,8 +436,7 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
         this.inflater = LayoutInflater.from(context);
 
         this.contacts = Helper.hasPermission(context, Manifest.permission.READ_CONTACTS);
-        this.colorAccent = Helper.resolveColor(context, androidx.appcompat.R.attr.colorAccent);
-        this.textColorSecondary = Helper.resolveColor(context, android.R.attr.textColorSecondary);
+        this.resultsChanged = resultsChanged;
 
         setHasStableIds(true);
 
@@ -438,44 +451,32 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
     }
 
     public void set(@NonNull List<TupleContactEx> contacts) {
-        Log.i("Set contacts=" + contacts.size() +
-                " search=" + search +
-                " account=" + account +
-                " types=" + types.size());
-
         all = contacts;
+        Long accountFilter = account;
+        List<Integer> typeFilter = types;
+        String query = (search == null ? "" : search.trim().toLowerCase(Locale.ROOT));
+        int version = ++filterVersion;
 
         new SimpleTask<List<TupleContactEx>>() {
             @Override
             protected List<TupleContactEx> onExecute(Context context, Bundle args) {
-                List<TupleContactEx> filtered;
-                if (account == null && types.size() == 0)
-                    filtered = contacts;
-                else {
-                    filtered = new ArrayList<>();
-                    for (TupleContactEx contact : contacts)
-                        if ((account == null || contact.account.equals(account)) &&
-                                (types.size() == 0 || types.contains(contact.type)))
-                            filtered.add(contact);
+                List<TupleContactEx> results = new ArrayList<>();
+                for (TupleContactEx contact : contacts) {
+                    if ((accountFilter != null && !accountFilter.equals(contact.account))
+                            || (!typeFilter.isEmpty() && !typeFilter.contains(contact.type)))
+                        continue;
+                    if (query.isEmpty() || contains(contact.email, query) ||
+                            contains(contact.name, query) || contains(contact.group, query))
+                        results.add(contact);
                 }
-
-                List<TupleContactEx> items;
-                if (TextUtils.isEmpty(search))
-                    items = filtered;
-                else {
-                    items = new ArrayList<>();
-                    String query = search.toLowerCase().trim();
-                    for (TupleContactEx contact : filtered)
-                        if (contact.email.toLowerCase().contains(query) ||
-                                (contact.name != null && contact.name.toLowerCase().contains(query)))
-                            items.add(contact);
-                }
-
-                return items;
+                return results;
             }
 
             @Override
             protected void onExecuted(Bundle args, List<TupleContactEx> items) {
+                if (version != filterVersion)
+                    return;
+
                 DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffCallback(selected, items), false);
 
                 selected = items;
@@ -507,6 +508,7 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
                 } catch (Throwable ex) {
                     Log.e(ex);
                 }
+                resultsChanged.run();
             }
 
             @Override
@@ -516,17 +518,25 @@ public class AdapterContact extends RecyclerView.Adapter<AdapterContact.ViewHold
         }.serial().execute(context, owner, new Bundle(), "contacts:filter");
     }
 
+    private static boolean contains(String value, String query) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(query);
+    }
+
     public void search(String query) {
-        Log.i("Contacts query=" + query);
+        if (Objects.equals(search, query))
+            return;
         search = query;
         set(all);
     }
 
     public void filter(Long account, boolean junk) {
-        this.account = account;
-        this.types = junk
+        List<Integer> filteredTypes = junk
                 ? Arrays.asList(EntityContact.TYPE_JUNK, EntityContact.TYPE_NO_JUNK)
                 : Arrays.asList(EntityContact.TYPE_TO, EntityContact.TYPE_FROM);
+        if (Objects.equals(this.account, account) && types.equals(filteredTypes))
+            return;
+        this.account = account;
+        types = filteredTypes;
         set(all);
     }
 

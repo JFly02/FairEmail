@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context="eu.faircode.email.ActivityView">
+    android:layout_height="match_parent">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -12,176 +10,189 @@
         app:layout_behavior="eu.faircode.email.BehaviorBottomPadding">
 
         <ScrollView
-            android:layout_width="match_parent"
+            android:id="@+id/scroll"
+            android:layout_width="0dp"
             android:layout_height="0dp"
-            app:layout_constraintBottom_toTopOf="@+id/bottom_navigation"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="16dp"
+            app:layout_constraintBottom_toTopOf="@+id/style_bar"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="720dp">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <LinearLayout
+                android:id="@+id/grpReady"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-                <eu.faircode.email.EditTextPlain
-                    android:id="@+id/etName"
-                    android:layout_width="0dp"
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="6dp"
-                    android:hint="@string/title_answer_name"
-                    android:imeOptions="actionNext"
-                    android:inputType="textCapSentences|textAutoCorrect"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    android:hint="@string/title_answer_name">
 
-                <eu.faircode.email.EditTextPlain
-                    android:id="@+id/etLabel"
-                    android:layout_width="0dp"
+                    <eu.faircode.email.EditTextPlain
+                        android:id="@+id/etName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapSentences|textAutoCorrect"
+                        android:minHeight="48dp"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="6dp"
-                    android:hint="@string/title_answer_label"
-                    android:imeOptions="actionNext"
-                    android:inputType="textNoSuggestions"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/etName" />
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/specialist_panel"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <eu.faircode.email.EditTextAutoComplete
-                    android:id="@+id/etGroup"
-                    android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/specialist_template_content_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@+id/etText"
+                        android:text="@string/specialist_template_content"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <eu.faircode.email.EditTextCompose
+                        android:id="@+id/etText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@null"
+                        android:gravity="top|start"
+                        android:hint="@string/title_answer_text"
+                        android:imeOptions="actionDone"
+                        android:inputType="textCapSentences|textMultiLine|textAutoCorrect"
+                        android:minHeight="144dp"
+                        android:paddingVertical="12dp"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="6dp"
-                    android:hint="@string/title_answer_group"
-                    android:imeOptions="actionNext"
-                    android:inputType="textCapSentences|textAutoCorrect"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/etLabel" />
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/specialist_panel"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <CheckBox
-                    android:id="@+id/cbStandard"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:id="@+id/specialist_template_organization_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/specialist_template_organization"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <eu.faircode.email.EditTextAutoComplete
+                        android:id="@+id/etGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/title_answer_group"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapSentences|textAutoCorrect"
+                        android:minHeight="48dp"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+
+                    <eu.faircode.email.EditTextPlain
+                        android:id="@+id/etLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/title_answer_label"
+                        android:imeOptions="actionNext"
+                        android:inputType="textNoSuggestions"
+                        android:minHeight="48dp"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbFavorite"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/title_answer_favorite"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+
+                    <eu.faircode.email.ViewButtonColor
+                        android:id="@+id/btnColor"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/title_color" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/title_answer_standard"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/etGroup" />
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/specialist_panel"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <CheckBox
-                    android:id="@+id/cbReceipt"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/title_answer_receipt"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/cbStandard" />
+                    <TextView
+                        android:id="@+id/specialist_template_usage_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/specialist_template_usage"
+                        android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                        android:textColor="?attr/colorOnSurface" />
 
-                <CheckBox
-                    android:id="@+id/cbAI"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/title_answer_ai"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/cbReceipt" />
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbStandard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/title_answer_standard"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
-                <CheckBox
-                    android:id="@+id/cbFavorite"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/title_answer_favorite"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/cbAI" />
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbReceipt"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/title_answer_receipt"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
-                <CheckBox
-                    android:id="@+id/cbSnippet"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/title_answer_snippet"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/cbFavorite" />
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbAI"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/title_answer_ai"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
-                <CheckBox
-                    android:id="@+id/cbHide"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/title_answer_hide"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/cbSnippet" />
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbSnippet"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/title_answer_snippet"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
-                <CheckBox
-                    android:id="@+id/cbExternal"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/title_answer_external"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/cbHide" />
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbHide"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/title_answer_hide"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
-                <eu.faircode.email.ViewButtonColor
-                    android:id="@+id/btnColor"
-                    style="?android:attr/buttonStyleSmall"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:paddingHorizontal="6dp"
-                    android:text="@string/title_select"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/cbExternal" />
-
-                <View
-                    android:id="@+id/vSeparator"
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="6dp"
-                    android:background="?attr/colorSeparator"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/btnColor" />
-
-                <eu.faircode.email.EditTextCompose
-                    android:id="@+id/etText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="6dp"
-                    android:background="@null"
-                    android:gravity="top"
-                    android:hint="@string/title_answer_text"
-                    android:imeOptions="actionDone"
-                    android:inputType="textCapSentences|textMultiLine|textAutoCorrect"
-                    android:isScrollContainer="true"
-                    android:minHeight="120dp"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/vSeparator" />
-
-                <androidx.constraintlayout.widget.Group
-                    android:id="@+id/grpReady"
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    app:constraint_referenced_ids="etName,etGroup,cbStandard,cbReceipt,cbFavorite,cbHide,btnColor,vSeparator,etText" />
-            </androidx.constraintlayout.widget.ConstraintLayout>
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/cbExternal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/title_answer_external"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+                </LinearLayout>
+            </LinearLayout>
         </ScrollView>
 
         <include
@@ -191,20 +202,39 @@
             android:layout_height="wrap_content"
             app:layout_constraintBottom_toTopOf="@+id/bottom_navigation"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintWidth_max="720dp" />
 
-        <com.google.android.material.bottomnavigation.BottomNavigationView
+        <LinearLayout
             android:id="@+id/bottom_navigation"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="?attr/colorPrimary"
-            app:itemIconTint="@color/action_foreground"
-            app:itemTextColor="@color/action_foreground"
-            app:labelVisibilityMode="labeled"
+            android:background="?attr/colorSurfaceContainer"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="4dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:menu="@menu/action_answer" />
+            app:layout_constraintWidth_max="720dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/specialist_template_insert"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:minHeight="48dp"
+                android:text="@string/specialist_template_insert" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/action_save"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/title_save" />
+        </LinearLayout>
 
         <eu.faircode.email.ContentLoadingProgressBar
             android:id="@+id/pbWait"

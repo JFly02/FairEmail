@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="specialist_new_rule">Neue Regel</string>
+    <string name="specialist_new_template">Neue Vorlage</string>
+    <string name="specialist_rule_details">Details</string>
+    <string name="specialist_rule_conditions">Bedingungen</string>
+    <string name="specialist_rule_condition_hint">Lege fest, welche Bedingungen eine Nachricht erfüllen muss.</string>
+    <string name="specialist_rule_action_hint">Wähle, was mit passenden Nachrichten passiert.</string>
+    <string name="specialist_rule_test">Regel testen</string>
+    <string name="specialist_rule_empty">Keine Regeln für diesen Ordner</string>
+    <string name="specialist_rule_empty_hint">Erstelle eine Regel, um eine Aufgabe für eingehende E-Mails zu automatisieren.</string>
+    <string name="specialist_template_empty">Noch keine Vorlagen</string>
+    <string name="specialist_template_empty_hint">Speichere Text, den du häufig schreibst, und füge ihn in Nachrichten ein.</string>
+    <string name="specialist_list_no_results">Keine Treffer</string>
+    <string name="specialist_list_no_results_hint">Versuche es mit einem anderen Suchbegriff.</string>
+    <string name="specialist_template_search">Vorlagen durchsuchen</string>
+    <string name="specialist_template_content">Inhalt</string>
+    <string name="specialist_template_organization">Organisation</string>
+    <string name="specialist_template_usage">Vorlage verwenden</string>
+    <string name="specialist_template_insert">Einfügen</string>
+    <string name="specialist_template_insert_image">Bild einfügen</string>
+    <string name="specialist_template_insert_link">Link einfügen</string>
+    <string name="specialist_template_insert_placeholder">Platzhalter einfügen</string>
+    <string name="specialist_template_review">Text prüfen</string>
+    <string name="specialist_rule_menu_for">Aktionen für Regel %1$s</string>
+    <string name="specialist_template_menu_for">Aktionen für Vorlage %1$s</string>
+    <string name="specialist_rule_disabled">Deaktiviert</string>
+</resources>

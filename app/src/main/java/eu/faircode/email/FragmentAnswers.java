@@ -54,8 +54,6 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -67,7 +65,7 @@ public class FragmentAnswers extends FragmentBase {
     private RecyclerView rvAnswer;
     private ContentLoadingProgressBar pbWait;
     private Group grpReady;
-    private FloatingActionButton fab;
+    private View fab;
 
     private String searching = null;
     private AdapterAnswer adapter;
@@ -232,8 +230,14 @@ public class FragmentAnswers extends FragmentBase {
 
                 pbWait.setVisibility(View.GONE);
                 grpReady.setVisibility(View.VISIBLE);
+                updateEmptyState();
             }
         });
+    }
+
+    private void updateEmptyState() {
+        SpecialistListState.show(view, grpReady.getVisibility() == View.VISIBLE && adapter.getItemCount() == 0,
+                !TextUtils.isEmpty(searching), R.string.specialist_template_empty, R.string.specialist_template_empty_hint);
     }
 
     @Override
@@ -244,7 +248,7 @@ public class FragmentAnswers extends FragmentBase {
         SearchView searchView = (SearchView) menuSearch.getActionView();
 
         if (searchView != null)
-            searchView.setQueryHint(getString(R.string.title_rules_search_hint));
+            searchView.setQueryHint(getString(R.string.specialist_template_search));
 
         final String search = searching;
         view.post(new RunnableEx("answers:search") {
@@ -277,6 +281,7 @@ public class FragmentAnswers extends FragmentBase {
                     if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
                         searching = newText;
                         adapter.search(newText);
+                        updateEmptyState();
                     }
                     return true;
                 }
@@ -286,6 +291,7 @@ public class FragmentAnswers extends FragmentBase {
                     if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
                         searching = query;
                         adapter.search(query);
+                        updateEmptyState();
                     }
                     return true;
                 }

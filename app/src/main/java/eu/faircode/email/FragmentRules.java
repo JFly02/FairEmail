@@ -56,8 +56,6 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -86,7 +84,7 @@ public class FragmentRules extends FragmentBase {
     private RecyclerView rvRule;
     private ContentLoadingProgressBar pbWait;
     private Group grpReady;
-    private FloatingActionButton fab;
+    private View fab;
 
     private String searching = null;
     private AdapterRule adapter;
@@ -271,6 +269,7 @@ public class FragmentRules extends FragmentBase {
 
                 pbWait.setVisibility(View.GONE);
                 grpReady.setVisibility(View.VISIBLE);
+                updateEmptyState();
             }
         });
     }
@@ -319,6 +318,11 @@ public class FragmentRules extends FragmentBase {
         }
     }
 
+    private void updateEmptyState() {
+        SpecialistListState.show(view, grpReady.getVisibility() == View.VISIBLE && adapter.getItemCount() == 0,
+                !TextUtils.isEmpty(searching), R.string.specialist_rule_empty, R.string.specialist_rule_empty_hint);
+    }
+
     @Override
     public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         inflater.inflate(R.menu.menu_rules, menu);
@@ -360,6 +364,7 @@ public class FragmentRules extends FragmentBase {
                     if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
                         searching = newText;
                         adapter.search(newText);
+                        updateEmptyState();
                     }
                     return true;
                 }
@@ -369,6 +374,7 @@ public class FragmentRules extends FragmentBase {
                     if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
                         searching = query;
                         adapter.search(query);
+                        updateEmptyState();
                     }
                     return true;
                 }

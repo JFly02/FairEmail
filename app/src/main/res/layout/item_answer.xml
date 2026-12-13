@@ -14,11 +14,13 @@
             android:layout_height="wrap_content"
             android:background="?attr/activatableItemBackground"
             android:foreground="?attr/selectableItemBackground"
-            android:paddingEnd="6dp">
+            android:paddingStart="6dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="8dp">
 
             <eu.faircode.email.ViewStripe
                 android:id="@+id/vwColor"
-                android:layout_width="6dp"
+                android:layout_width="4dp"
                 android:layout_height="0dp"
                 android:background="?attr/colorAccent"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -31,13 +33,108 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:minHeight="24dp"
                 android:text="Name"
-                android:textAppearance="@style/TextAppearance.AppCompat.Medium"
-                app:layout_constraintEnd_toStartOf="@+id/ivExternal"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                app:layout_constraintEnd_toStartOf="@id/specialist_item_menu"
+                app:layout_constraintBottom_toBottomOf="@id/specialist_item_menu"
                 app:layout_constraintStart_toEndOf="@id/vwColor"
                 app:layout_constraintTop_toTopOf="parent" />
+
+
+            <ImageButton
+                android:id="@+id/specialist_item_menu"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/title_more"
+                android:padding="12dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:srcCompat="@drawable/twotone_more_24"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <androidx.constraintlayout.widget.Barrier
+                android:id="@+id/specialist_template_item_header_bottom"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                app:barrierDirection="bottom"
+                app:constraint_referenced_ids="tvName,specialist_item_menu" />
+
+            <LinearLayout
+                android:id="@+id/specialist_template_status_icons"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:orientation="horizontal"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/vwColor"
+                app:layout_constraintTop_toBottomOf="@id/specialist_template_item_header_bottom">
+
+                <ImageView
+                    android:id="@+id/ivExternal"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@string/title_answer_external"
+                    app:srcCompat="@drawable/twotone_open_in_new_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <ImageView
+                    android:id="@+id/ivHide"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@string/title_answer_hide"
+                    app:srcCompat="@drawable/twotone_visibility_off_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <ImageView
+                    android:id="@+id/ivSnippet"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@string/title_answer_snippet"
+                    app:srcCompat="@drawable/twotone_text_snippet_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <ImageView
+                    android:id="@+id/ivFavorite"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@string/title_answer_favorite"
+                    app:srcCompat="@drawable/twotone_star_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <ImageView
+                    android:id="@+id/ivAi"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@string/title_answer_ai"
+                    app:srcCompat="@drawable/twotone_smart_toy_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <ImageView
+                    android:id="@+id/ivReceipt"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@string/title_answer_receipt"
+                    app:srcCompat="@drawable/twotone_playlist_add_check_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <ImageView
+                    android:id="@+id/ivStandard"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="5dp"
+                    android:contentDescription="@string/title_answer_standard"
+                    app:srcCompat="@drawable/twotone_quickreply_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvLastApplied"
@@ -46,82 +143,22 @@
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="6dp"
                 android:text="Jan 1, 12:34"
-                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 app:layout_constraintEnd_toStartOf="@id/tvApplied"
                 app:layout_constraintStart_toEndOf="@id/vwColor"
-                app:layout_constraintTop_toBottomOf="@id/tvName" />
+                app:layout_constraintTop_toBottomOf="@id/specialist_template_status_icons" />
 
             <TextView
                 android:id="@+id/tvApplied"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="123"
-                android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tvName" />
+                app:layout_constraintTop_toBottomOf="@id/specialist_template_status_icons" />
 
-            <ImageView
-                android:id="@+id/ivExternal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                app:layout_constraintEnd_toStartOf="@id/ivHide"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_open_in_new_24" />
-
-            <ImageView
-                android:id="@+id/ivHide"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                app:layout_constraintEnd_toStartOf="@id/ivSnippet"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_visibility_off_24" />
-
-            <ImageView
-                android:id="@+id/ivSnippet"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                app:layout_constraintEnd_toStartOf="@id/ivFavorite"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_text_snippet_24" />
-
-            <ImageView
-                android:id="@+id/ivFavorite"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                app:layout_constraintEnd_toStartOf="@id/ivAi"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_star_24" />
-
-            <ImageView
-                android:id="@+id/ivAi"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                app:layout_constraintEnd_toStartOf="@id/ivReceipt"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_smart_toy_24" />
-
-            <ImageView
-                android:id="@+id/ivReceipt"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                app:layout_constraintEnd_toStartOf="@id/ivStandard"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_playlist_add_check_24" />
-
-            <ImageView
-                android:id="@+id/ivStandard"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/twotone_quickreply_24" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </eu.faircode.email.ViewCardOptional>
 </FrameLayout>

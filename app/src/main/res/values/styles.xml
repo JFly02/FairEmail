@@ -27,7 +27,9 @@
     <attr name="colorInfoBackground" format="reference" />
     <attr name="activatableItemBackground" format="reference" />
 
-    <style name="AppThemeBaseLight" parent="Theme.Material3Expressive.Light.NoActionBar">
+    <style name="AppThemeBaseLight" parent="Theme.Material3.Light.NoActionBar">
+        <!-- Keep legacy AppCompat dialogs and snackbars on Material 3 button styles. -->
+        <item name="floatingActionButtonStyle">@style/Widget.Material3Expressive.FloatingActionButton</item>
         <item name="colorSurface">#F9F9FF</item>
         <item name="colorSurfaceContainer">#EDEFF8</item>
         <item name="colorOnSurface">#191C24</item>
@@ -108,7 +110,9 @@
         <item name="viewInflaterClass">eu.faircode.email.AppCompatViewInflaterEx</item>
     </style>
 
-    <style name="AppThemeBaseDark" parent="Theme.Material3Expressive.Dark.NoActionBar">
+    <style name="AppThemeBaseDark" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- Keep legacy AppCompat dialogs and snackbars on Material 3 button styles. -->
+        <item name="floatingActionButtonStyle">@style/Widget.Material3Expressive.FloatingActionButton</item>
         <item name="colorSurface">#111319</item>
         <item name="colorSurfaceContainer">#20232E</item>
         <item name="colorOnSurface">#E2E4EE</item>

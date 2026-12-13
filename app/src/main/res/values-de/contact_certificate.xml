@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="redesign_contact_people">Kontakte</string>
+    <string name="redesign_contact_search">Namen, Adressen oder Gruppen suchen</string>
+    <string name="redesign_contact_all_accounts">Alle Konten</string>
+    <string name="redesign_contact_account_filter">Konto · %1$s</string>
+    <string name="redesign_contact_one_account">Ein Konto</string>
+    <string name="redesign_contact_clear_filter">Alle Konten anzeigen</string>
+    <string name="redesign_contact_add_blocked">Absender blockieren</string>
+    <string name="redesign_contact_empty">Keine lokalen Kontakte</string>
+    <string name="redesign_contact_empty_blocked">Keine blockierten Absender</string>
+    <string name="redesign_contact_no_matches">Keine passenden Kontakte</string>
+    <string name="redesign_contact_actions">Kontaktaktionen</string>
+    <string name="redesign_contact_add_favorite">Als Favorit markieren</string>
+    <string name="redesign_contact_remove_favorite">Aus Favoriten entfernen</string>
+    <string name="redesign_contact_allow_favorite">Wieder als Favorit zulassen</string>
+    <string name="redesign_contact_find_mail">Nachrichten suchen</string>
+    <string name="redesign_contact_kind">Kontakttyp</string>
+    <string name="redesign_contact_delete_blocked">Alle blockierten Absender löschen?</string>
+    <string name="redesign_contact_delete_scope">Bereich %1$s. Der Vorgang erfasst auch Einträge, die durch die Suche ausgeblendet sind.</string>
+    <plurals name="redesign_contact_interactions">
+        <item quantity="one">%1$d Kontaktvorgang</item>
+        <item quantity="other">%1$d Kontaktvorgänge</item>
+    </plurals>
+
+    <string name="redesign_certificate_title">Öffentliche Zertifikate</string>
+    <string name="redesign_certificate_search">Adresse, Inhaber oder Fingerabdruck suchen</string>
+    <string name="redesign_certificate_import">Zertifikat importieren</string>
+    <string name="redesign_certificate_empty">Keine öffentlichen Zertifikate importiert</string>
+    <string name="redesign_certificate_no_matches">Keine passenden Zertifikate</string>
+    <string name="redesign_certificate_actions">Zertifikataktionen</string>
+    <string name="redesign_certificate_intermediate">Zwischenzertifikat</string>
+    <string name="redesign_certificate_expires">Läuft am %1$s ab</string>
+    <string name="redesign_certificate_expired">Abgelaufen</string>
+    <string name="redesign_certificate_not_yet_valid">Gültig ab %1$s</string>
+    <string name="redesign_certificate_dates_unknown">Ablaufdatum unbekannt</string>
+    <string name="redesign_certificate_subject">Inhaber</string>
+    <string name="redesign_certificate_signature">Signaturalgorithmus</string>
+    <string name="redesign_certificate_usage">Schlüsselverwendung</string>
+    <string name="redesign_certificate_from">Gültig ab</string>
+    <string name="redesign_certificate_until">Gültig bis</string>
+    <string name="redesign_certificate_fingerprint">SHA-256-Fingerabdruck</string>
+    <string name="redesign_certificate_self_signed">Selbstsigniert</string>
+    <string name="redesign_certificate_delete">Zertifikat löschen?</string>
+</resources>
