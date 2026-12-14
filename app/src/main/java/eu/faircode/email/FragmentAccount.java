@@ -1913,7 +1913,9 @@ public class FragmentAccount extends FragmentBase {
                     tilPassword.getEditText().setEnabled(false);
                     btnCertificate.setEnabled(false);
 
+                    tilPassword.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
                     tilPassword.setEndIconDrawable(R.drawable.twotone_edit_24);
+                    tilPassword.setEndIconContentDescription(R.string.title_account_auth_update);
                     tilPassword.setEndIconOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
