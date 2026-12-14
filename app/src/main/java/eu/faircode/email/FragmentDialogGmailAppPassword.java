@@ -49,6 +49,8 @@ public class FragmentDialogGmailAppPassword extends FragmentDialogBase {
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
+        lockOrientation();
+
         View view = getLayoutInflater().inflate(R.layout.dialog_gmail_app_password, null);
         passwordLayout = view.findViewById(R.id.tilGmailAppPassword);
         passwordInput = view.findViewById(R.id.etGmailAppPassword);
