@@ -21,8 +21,8 @@
         android:layout_height="0dp"
         android:background="?attr/colorAccent"
         android:contentDescription="@null"
-        android:layout_marginBottom="3dp"
-        android:layout_marginTop="3dp"
+        android:layout_marginBottom="0dp"
+        android:layout_marginTop="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@+id/ivBadge"
         app:layout_constraintTop_toTopOf="parent" />

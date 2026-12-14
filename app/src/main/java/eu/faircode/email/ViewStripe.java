@@ -45,9 +45,7 @@ public class ViewStripe extends CardView {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
 
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
-        boolean circular = prefs.getBoolean("circular", true);
-        setRadius(circular ? Helper.dp2pixels(getContext(), 3) / 2f : 0f);
+        setRadius(0);
         setElevation(0);
     }
 

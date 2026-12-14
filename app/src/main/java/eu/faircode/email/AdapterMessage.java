@@ -1665,6 +1665,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
 
             // Starred
             bindFlagged(message, expanded);
+            bindDayCorners(message, getBindingAdapterPosition());
 
             // Expand warning
             bindExpandWarning(message, expanded);
@@ -2042,6 +2043,31 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
                 tvFrom.setTag(colorUnseen);
                 tvFrom.setTextColor(colorUnseen);
             }
+        }
+
+        private void bindDayCorners(TupleMessageEx message, int position) {
+            if (!compact || viewType == ViewType.THREAD || position == RecyclerView.NO_POSITION) {
+                card.setGroupCorners(true, true);
+                return;
+            }
+
+            TupleMessageEx previous = (position > 0 ? differ.getItem(position - 1) : null);
+            TupleMessageEx next = (position + 1 < differ.getItemCount() ? differ.getItem(position + 1) : null);
+            card.setGroupCorners(!sameDay(previous, message), !sameDay(message, next));
+        }
+
+        private boolean sameDay(TupleMessageEx first, TupleMessageEx second) {
+            if (first == null || second == null || first.received == null || second.received == null ||
+                    !Objects.equals(first.accountCategory, second.accountCategory))
+                return false;
+
+            Calendar firstDate = Calendar.getInstance();
+            firstDate.setTimeInMillis(first.received);
+            Calendar secondDate = Calendar.getInstance();
+            secondDate.setTimeInMillis(second.received);
+            return firstDate.get(Calendar.ERA) == secondDate.get(Calendar.ERA) &&
+                    firstDate.get(Calendar.YEAR) == secondDate.get(Calendar.YEAR) &&
+                    firstDate.get(Calendar.DAY_OF_YEAR) == secondDate.get(Calendar.DAY_OF_YEAR);
         }
 
         private void bindFlagged(TupleMessageEx message, boolean expanded) {

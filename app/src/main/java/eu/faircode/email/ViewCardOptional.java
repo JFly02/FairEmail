@@ -27,10 +27,12 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
 import androidx.preference.PreferenceManager;
 
-public class ViewCardOptional extends CardView {
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.shape.ShapeAppearanceModel;
+
+public class ViewCardOptional extends MaterialCardView {
     private boolean cards;
     private boolean compact;
     private int padding;
@@ -63,12 +65,26 @@ public class ViewCardOptional extends CardView {
 
         setRadius(cards ? Helper.dp2pixels(context, 16) : 0);
         setCardElevation(0);
+        setStrokeWidth(0);
         setCardBackgroundColor(Color.TRANSPARENT);
+    }
+
+    public void setGroupCorners(boolean roundTop, boolean roundBottom) {
+        float radius = Helper.dp2pixels(getContext(), cards ? 16 : 0);
+        ShapeAppearanceModel shape = getShapeAppearanceModel().toBuilder()
+                .setTopLeftCornerSize(roundTop ? radius : 0)
+                .setTopRightCornerSize(roundTop ? radius : 0)
+                .setBottomLeftCornerSize(roundBottom ? radius : 0)
+                .setBottomRightCornerSize(roundBottom ? radius : 0)
+                .build();
+        setShapeAppearanceModel(shape);
     }
 
     @Override
     protected void onAttachedToWindow() {
         boolean dense = "dense_message".equals(getTag());
+        if (dense)
+            setPreventCornerOverlap(false);
         if (cards) {
             ViewGroup.MarginLayoutParams lparam = (ViewGroup.MarginLayoutParams) getLayoutParams();
             if (dense)
