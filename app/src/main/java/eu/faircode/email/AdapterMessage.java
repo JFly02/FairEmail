@@ -1788,19 +1788,16 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
         }
 
         private void clearExpanded(TupleMessageEx message) {
-            if (compact) {
-                if ("full".equals(sender_ellipsize)
-                        ? tvFrom.getMaxLines() == 1
-                        : tvFrom.getMaxLines() > 1)
-                    tvFrom.setSingleLine(!"full".equals(sender_ellipsize));
+            boolean singleSender = !"full".equals(sender_ellipsize);
+            if (singleSender != (tvFrom.getMaxLines() == 1))
+                tvFrom.setSingleLine(singleSender);
 
-                if ("full".equals(subject_ellipsize)
-                        ? tvSubject.getMaxLines() == 1
-                        : tvSubject.getMaxLines() > 1)
-                    tvSubject.setSingleLine(!"full".equals(subject_ellipsize));
+            boolean singleSubject = !"full".equals(subject_ellipsize);
+            if (singleSubject != (tvSubject.getMaxLines() == 1))
+                tvSubject.setSingleLine(singleSubject);
 
+            if (compact)
                 tvKeywords.setSingleLine(true);
-            }
 
             tvPreview.setVisibility(
                     preview && message != null && !TextUtils.isEmpty(message.preview)
@@ -2016,26 +2013,14 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             }
 
             if (textSize != 0) {
-                float fz_sender = (font_size_sender == null ? textSize : font_size_sender) * (message.unseen > 0 ? 1.1f : 1f);
+                float fz_sender = (font_size_sender == null ? textSize : font_size_sender);
                 float fz_subject = (font_size_subject == null ? textSize : font_size_subject) * 0.9f;
                 tvFrom.setTextSize(TypedValue.COMPLEX_UNIT_PX, fz_sender);
                 tvSubject.setTextSize(TypedValue.COMPLEX_UNIT_PX, fz_subject);
-
-                if (avatars) {
-                    int px = Math.round(fz_sender + fz_subject + (compact ? 0 : textSize * 0.9f));
-                    ViewGroup.LayoutParams lparams = ibAvatar.getLayoutParams();
-                    if (lparams.width != px || lparams.height != px) {
-                        lparams.width = px;
-                        lparams.height = px;
-                        ibAvatar.setLayoutParams(lparams);
-                    }
-                }
             }
 
             Typeface typeface = (message.unseen > 0 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             tvFrom.setTypeface(typeface);
-            tvSize.setTypeface(typeface);
-            tvTime.setTypeface(typeface);
             if (subject_italic)
                 if (message.unseen > 0)
                     tvSubject.setTypeface(null, Typeface.BOLD_ITALIC);
@@ -2049,8 +2034,6 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             if (!Objects.equals(tvFrom.getTag(), colorUnseen)) {
                 tvFrom.setTag(colorUnseen);
                 tvFrom.setTextColor(colorUnseen);
-                tvSize.setTextColor(colorUnseen);
-                tvTime.setTextColor(colorUnseen);
             }
         }
 
@@ -2162,11 +2145,10 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             eowner.recreate();
             cowner.recreate();
 
-            if (compact) {
-                tvFrom.setSingleLine(false);
-                tvSubject.setSingleLine(false);
+            tvFrom.setSingleLine(false);
+            tvSubject.setSingleLine(false);
+            if (compact)
                 tvKeywords.setSingleLine(false);
-            }
 
             tvPreview.setVisibility(View.GONE);
 
@@ -8589,16 +8571,16 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
         if (fz_subject >= 0)
             font_size_subject = Helper.getTextSize(context, fz_subject);
 
-        this.subject_italic = prefs.getBoolean("subject_italic", true);
-        this.sender_ellipsize = prefs.getString("sender_ellipsize", compact ? "end" : "full");
-        this.subject_ellipsize = prefs.getString("subject_ellipsize", "full");
+        this.subject_italic = prefs.getBoolean("subject_italic", false);
+        this.sender_ellipsize = prefs.getString("sender_ellipsize", "end");
+        this.subject_ellipsize = prefs.getString("subject_ellipsize", "end");
         this.show_filtered = prefs.getBoolean("show_filtered", false);
         this.keywords_header = prefs.getBoolean("keywords_header", false);
         this.labels_header = prefs.getBoolean("labels_header", true);
         this.flags = prefs.getBoolean("flags", true);
         this.flags_background = prefs.getBoolean("flags_background", false);
-        this.preview = prefs.getBoolean("preview", false);
-        this.preview_italic = prefs.getBoolean("preview_italic", true);
+        this.preview = prefs.getBoolean("preview", true);
+        this.preview_italic = prefs.getBoolean("preview_italic", false);
         this.preview_lines = prefs.getInt("preview_lines", 1);
         this.align_header = prefs.getBoolean("align_header", false);
         this.message_zoom = prefs.getInt("message_zoom", 100);
@@ -9263,8 +9245,8 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
     }
 
     void setCompact(boolean compact) {
-        String sender_ellipsize = prefs.getString("sender_ellipsize", compact ? "end" : "full");
-        String subject_ellipsize = prefs.getString("subject_ellipsize", "full");
+        String sender_ellipsize = prefs.getString("sender_ellipsize", "end");
+        String subject_ellipsize = prefs.getString("subject_ellipsize", "end");
 
         if (this.compact != compact ||
                 !Objects.equals(this.sender_ellipsize, sender_ellipsize) ||
@@ -9396,8 +9378,8 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
                         viewType == R.layout.item_message_normal)) {
             View v = view.findViewById(R.id.ibAvatar);
             ConstraintLayout.LayoutParams lparam = (ConstraintLayout.LayoutParams) v.getLayoutParams();
-            lparam.bottomToBottom = R.id.tvNotes;   // tvFolder
-            for (int id : new int[]{R.id.tvLabels, R.id.tvExpand, R.id.tvPreview, R.id.tvNotes}) {
+            lparam.bottomToBottom = R.id.tvNotes;
+            for (int id : new int[]{R.id.tvLabels, R.id.tvExpand, R.id.tvNotes}) {
                 v = view.findViewById(id);
                 lparam = (ConstraintLayout.LayoutParams) v.getLayoutParams();
                 lparam.startToEnd = R.id.ibAvatar;

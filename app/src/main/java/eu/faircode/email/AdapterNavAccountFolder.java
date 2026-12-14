@@ -31,12 +31,14 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.view.ViewCompat;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
@@ -49,14 +51,18 @@ import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAccountFolder.ViewHolder> {
+    private static final String COLLAPSED_ACCOUNT_PREFIX = "nav_collapsed_account.";
     private Context context;
     private LifecycleOwner owner;
     private LayoutInflater inflater;
+    private final SharedPreferences prefs;
 
     private boolean nav_last_sync;
     private boolean nav_count;
@@ -74,7 +80,7 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
     private boolean expanded = true;
     private boolean folders = true;
     private List<TupleAccountFolder> all = new ArrayList<>();
-    private List<TupleAccountFolder> items = new ArrayList<>();
+    private List<Row> items = new ArrayList<>();
 
     private NumberFormat NF = NumberFormat.getNumberInstance();
     private DateFormat TF;
@@ -89,6 +95,7 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
         private TextView tvItemExtra;
         private ImageView ivExtra;
         private ImageView ivWarning;
+        private ImageButton ibExpander;
 
         ViewHolder(View itemView) {
             super(itemView);
@@ -101,23 +108,39 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
             tvItemExtra = itemView.findViewById(R.id.tvItemExtra);
             ivExtra = itemView.findViewById(R.id.ivExtra);
             ivWarning = itemView.findViewById(R.id.ivWarning);
+            ibExpander = itemView.findViewById(R.id.ibNavFolderExpander);
         }
 
         private void wire() {
             view.setOnClickListener(this);
             view.setOnLongClickListener(this);
             ivWarning.setOnClickListener(this);
+            ibExpander.setOnClickListener(this);
         }
 
         private void unwire() {
             view.setOnClickListener(null);
             view.setOnLongClickListener(null);
             ivWarning.setOnClickListener(null);
+            ibExpander.setOnClickListener(null);
         }
 
-        private void bindTo(TupleAccountFolder account) {
-            int start = (account.folderName == null ? 0 : (expanded ? dp12 : dp6));
+        private void bindTo(Row row) {
+            TupleAccountFolder account = row.account;
+            int start = (account.folderId == null ? 0 : (expanded ? dp12 * Math.min(row.depth, 4) : dp6));
             view.setPaddingRelative(start, 0, 0, 0);
+
+            String name = account.getName(context);
+            ibExpander.setVisibility(expanded && row.hasChildren ? View.VISIBLE : View.GONE);
+            if (expanded && row.hasChildren) {
+                int label = (account.folderId == null
+                        ? (row.collapsed ? R.string.redesign_folders_expand_shortcuts : R.string.redesign_folders_collapse_shortcuts)
+                        : (row.collapsed ? R.string.redesign_folders_expand_children : R.string.redesign_folders_collapse_children));
+                String action = context.getString(label, name);
+                ibExpander.setImageLevel(row.collapsed ? 1 /* more */ : 0 /* less */);
+                ibExpander.setContentDescription(action);
+                ViewCompat.setTooltipText(ibExpander, action);
+            }
 
             if (account.folderName == null) {
                 if ("connected".equals(account.state))
@@ -158,7 +181,6 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
             else
                 ivItem.setColorFilter(color);
 
-            String name = account.getName(context);
             int unexposed = (show_unexposed ? account.unexposed : 0);
             if (count == 0 && unexposed == 0)
                 tvItem.setText(name);
@@ -221,10 +243,13 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
             if (pos == RecyclerView.NO_POSITION)
                 return;
 
-            TupleAccountFolder account = items.get(pos);
-            if (account == null)
+            Row row = items.get(pos);
+            if (v == ibExpander) {
+                toggle(row);
                 return;
+            }
 
+            TupleAccountFolder account = row.account;
             LocalBroadcastManager lbm = LocalBroadcastManager.getInstance(context);
 
             if (account.folderName != null)
@@ -251,8 +276,8 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
             if (pos == RecyclerView.NO_POSITION)
                 return false;
 
-            TupleAccountFolder account = items.get(pos);
-            if (account == null || account.folderName != null)
+            TupleAccountFolder account = items.get(pos).account;
+            if (account.folderName != null)
                 return false;
 
             Bundle args = new Bundle();
@@ -295,7 +320,7 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
         this.owner = owner;
         this.inflater = LayoutInflater.from(context);
 
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        this.prefs = PreferenceManager.getDefaultSharedPreferences(context);
         this.nav_last_sync = prefs.getBoolean("nav_last_sync", true);
         this.nav_count = prefs.getBoolean("nav_count", false);
         this.nav_count_pinned = prefs.getBoolean("nav_count_pinned", false);
@@ -323,21 +348,32 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
     public void set(@NonNull List<TupleAccountFolder> accounts, boolean expanded, boolean folders) {
         Log.i("Set nav accounts=" + accounts.size());
 
-        if (accounts.size() > 0)
-            TupleAccountFolder.sort(accounts, nav_categories, context);
-
-        all = accounts;
-        if (!folders) {
-            accounts = new ArrayList<>();
-            for (TupleAccountFolder item : all)
-                if (item.folderName == null)
-                    accounts.add(item);
+        if (all != accounts) {
+            all = new ArrayList<>(accounts);
+            TupleAccountFolder.sort(all, nav_categories, context);
         }
 
-        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffCallback(items, accounts), false);
+        List<Row> visible = new ArrayList<>();
+        Map<Long, List<TupleAccountFolder>> accountFolders = new HashMap<>();
+        if (folders)
+            for (TupleAccountFolder item : all)
+                if (item.folderId != null)
+                    accountFolders.computeIfAbsent(item.id, unused -> new ArrayList<>()).add(item);
+
+        for (TupleAccountFolder item : all)
+            if (item.folderId == null) {
+                List<TupleAccountFolder> shortcuts = accountFolders.get(item.id);
+                boolean collapsed = prefs.getBoolean(COLLAPSED_ACCOUNT_PREFIX + item.uuid, false);
+                visible.add(new Row(item, 0, shortcuts != null, collapsed));
+                if (shortcuts != null && !collapsed)
+                    appendShortcuts(visible, shortcuts);
+            }
+
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffCallback(items, visible), false);
 
         this.expanded = expanded;
-        this.items = accounts;
+        this.folders = folders;
+        this.items = visible;
 
         diff.dispatchUpdatesTo(new ListUpdateCallback() {
             @Override
@@ -369,15 +405,15 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
     }
 
     public void setExpanded(boolean expanded) {
-        this.expanded = expanded;
-        notifyDataSetChanged();
+        if (this.expanded != expanded) {
+            this.expanded = expanded;
+            notifyItemRangeChanged(0, getItemCount());
+        }
     }
 
     public void setFolders(boolean folders) {
-        if (this.folders != folders) {
-            this.folders = folders;
+        if (this.folders != folders)
             set(all, expanded, folders);
-        }
     }
 
     public boolean hasFolders() {
@@ -387,13 +423,97 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
         return false;
     }
 
-    private static class DiffCallback extends DiffUtil.Callback {
-        private List<TupleAccountFolder> prev = new ArrayList<>();
-        private List<TupleAccountFolder> next = new ArrayList<>();
+    private static void appendShortcuts(List<Row> visible, List<TupleAccountFolder> shortcuts) {
+        Map<Long, TupleAccountFolder> foldersById = new HashMap<>();
+        Map<String, TupleAccountFolder> foldersByName = new HashMap<>();
+        for (TupleAccountFolder folder : shortcuts) {
+            foldersById.put(folder.folderId, folder);
+            foldersByName.put(folder.folderName, folder);
+        }
 
-        DiffCallback(List<TupleAccountFolder> prev, List<TupleAccountFolder> next) {
-            this.prev.addAll(prev);
-            this.next.addAll(next);
+        Map<Long, List<TupleAccountFolder>> children = new HashMap<>();
+        for (TupleAccountFolder folder : shortcuts) {
+            TupleAccountFolder parent = foldersById.get(folder.folderParent);
+            // A shortcut can be pinned on its own or imported before the first sync.
+            if (parent == null) {
+                String parentName = EntityFolder.getParentName(folder.folderName, folder.folderSeparator);
+                while (parentName != null && parent == null) {
+                    parent = foldersByName.get(parentName);
+                    parentName = EntityFolder.getParentName(parentName, folder.folderSeparator);
+                }
+            }
+            Long parentId = (parent == null || parent == folder ? null : parent.folderId);
+            children.computeIfAbsent(parentId, unused -> new ArrayList<>()).add(folder);
+        }
+
+        appendChildren(visible, children, null, 1);
+    }
+
+    private static void appendChildren(List<Row> visible, Map<Long, List<TupleAccountFolder>> children,
+                                       Long parentId, int depth) {
+        List<TupleAccountFolder> folders = children.get(parentId);
+        if (folders == null)
+            return;
+
+        for (TupleAccountFolder folder : folders) {
+            boolean hasChildren = children.containsKey(folder.folderId);
+            visible.add(new Row(folder, depth, hasChildren, folder.folderCollapsed));
+            if (hasChildren && !folder.folderCollapsed)
+                appendChildren(visible, children, folder.folderId, depth + 1);
+        }
+    }
+
+    private void toggle(Row row) {
+        if (!row.hasChildren)
+            return;
+
+        TupleAccountFolder item = row.account;
+        if (item.folderId == null) {
+            prefs.edit().putBoolean(COLLAPSED_ACCOUNT_PREFIX + item.uuid, !row.collapsed).apply();
+            set(all, expanded, folders);
+            return;
+        }
+
+        Bundle args = new Bundle();
+        args.putLong("id", item.folderId);
+        args.putBoolean("collapsed", !row.collapsed);
+
+        new SimpleTask<Void>() {
+            @Override
+            protected Void onExecute(Context context, Bundle args) {
+                DB.getInstance(context).folder().setFolderCollapsed(args.getLong("id"), args.getBoolean("collapsed"));
+                return null;
+            }
+
+            @Override
+            protected void onException(Bundle args, Throwable ex) {
+                Log.e(ex);
+                ToastEx.makeText(context, new ThrowableWrapper(ex).getSafeMessage(), Toast.LENGTH_LONG).show();
+            }
+        }.execute(context, owner, args, "folder:collapse");
+    }
+
+    private static class Row {
+        final TupleAccountFolder account;
+        final int depth;
+        final boolean hasChildren;
+        final boolean collapsed;
+
+        Row(TupleAccountFolder account, int depth, boolean hasChildren, boolean collapsed) {
+            this.account = account;
+            this.depth = depth;
+            this.hasChildren = hasChildren;
+            this.collapsed = collapsed;
+        }
+    }
+
+    private static class DiffCallback extends DiffUtil.Callback {
+        private final List<Row> prev;
+        private final List<Row> next;
+
+        DiffCallback(List<Row> prev, List<Row> next) {
+            this.prev = prev;
+            this.next = next;
         }
 
         @Override
@@ -408,17 +528,22 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
 
         @Override
         public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
-            TupleAccountFolder a1 = prev.get(oldItemPosition);
-            TupleAccountFolder a2 = next.get(newItemPosition);
+            TupleAccountFolder a1 = prev.get(oldItemPosition).account;
+            TupleAccountFolder a2 = next.get(newItemPosition).account;
             return a1.id.equals(a2.id) &&
                     Objects.equals(a1.folderId, a2.folderId);
         }
 
         @Override
         public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
-            TupleAccountFolder a1 = prev.get(oldItemPosition);
-            TupleAccountFolder a2 = next.get(newItemPosition);
-            return Objects.equals(a1.order, a2.order) &&
+            Row oldRow = prev.get(oldItemPosition);
+            Row newRow = next.get(newItemPosition);
+            TupleAccountFolder a1 = oldRow.account;
+            TupleAccountFolder a2 = newRow.account;
+            return oldRow.depth == newRow.depth &&
+                    oldRow.hasChildren == newRow.hasChildren &&
+                    oldRow.collapsed == newRow.collapsed &&
+                    Objects.equals(a1.order, a2.order) &&
                     // Account
                     a1.primary == a2.primary &&
                     Objects.equals(a1.name, a2.name) &&
@@ -433,12 +558,12 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
 
     @Override
     public long getItemId(int position) {
-        return items.get(position).id;
+        return items.get(position).account.id;
     }
 
     TupleAccountFolder getItemAtPosition(int pos) {
         if (pos >= 0 && pos < items.size())
-            return items.get(pos);
+            return items.get(pos).account;
         else
             return null;
     }
@@ -457,8 +582,7 @@ public class AdapterNavAccountFolder extends RecyclerView.Adapter<AdapterNavAcco
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         holder.unwire();
-        TupleAccountFolder account = items.get(position);
-        holder.bindTo(account);
+        holder.bindTo(items.get(position));
         holder.wire();
     }
 }

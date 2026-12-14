@@ -299,9 +299,6 @@ public class EmailService implements AutoCloseable {
         boolean idle_done = prefs.getBoolean("idle_done", true);
         properties.put("mail.idledone", Boolean.toString(idle_done));
 
-        if (debug && BuildConfig.DEBUG)
-            properties.put("mail.debug.auth", "true");
-
         boolean starttls = (encryption == ENCRYPTION_STARTTLS);
 
         if (encryption == ENCRYPTION_NONE) {
@@ -426,9 +423,21 @@ public class EmailService implements AutoCloseable {
                     @Override
                     public void onPasswordChanged(Context context, String newPassword) {
                         DB db = DB.getInstance(context);
-                        account.password = newPassword;
-                        int accounts = db.account().setAccountPassword(account.id, account.password, account.auth_type, account.provider);
-                        int identities = db.identity().setIdentityPassword(account.id, account.user, account.password, account.auth_type, account.auth_type, account.provider);
+                        db.beginTransaction();
+                        int accounts;
+                        int identities = 0;
+                        try {
+                            accounts = db.account().refreshAccountPassword(account.id, account.user,
+                                    account.password, newPassword, account.auth_type, account.provider);
+                            if (accounts > 0) {
+                                identities = db.identity().setIdentityPassword(account.id, account.user, newPassword,
+                                        account.auth_type, account.auth_type, account.provider);
+                                account.password = newPassword;
+                            }
+                            db.setTransactionSuccessful();
+                        } finally {
+                            db.endTransaction();
+                        }
                         EntityLog.log(context, EntityLog.Type.Account, account,
                                 "token refreshed=" + accounts + "/" + identities);
                     }
@@ -580,6 +589,11 @@ public class EmailService implements AutoCloseable {
                         else
                             Log.e(new Throwable(ex1.getMessage() + " error=" + msg, ex1));
                     }
+
+                    if (auth == AUTH_TYPE_GMAIL && GmailState.hasRegistrationError(ex1))
+                        throw new AuthenticationFailedException(
+                                context.getString(R.string.material_gmail_registration_error)
+                                        + "\n" + GmailState.REGISTRATION_ERROR);
 
                     String msg = ex.getMessage();
                     if (msg != null && msg.endsWith("Invalid credentials (Failure)"))

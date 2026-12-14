@@ -1141,7 +1141,7 @@ public class FragmentMessages extends FragmentBase
                 if (!ch && !dh)
                     return null;
 
-                View header = inflater.inflate(R.layout.item_group, parent, false);
+                View header = inflater.inflate(R.layout.item_message_group, parent, false);
                 TextView tvCategory = header.findViewById(R.id.tvCategory);
                 TextView tvDate = header.findViewById(R.id.tvDate);
                 tvCategory.setVisibility(ch ? View.VISIBLE : View.GONE);
@@ -7305,11 +7305,7 @@ public class FragmentMessages extends FragmentBase
     private void onMenuCompact() {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
         boolean compact = !prefs.getBoolean("compact", false);
-        prefs.edit()
-                .putBoolean("compact", compact)
-                .putString("sender_ellipsize", compact ? "end" : "full")
-                .putString("subject_ellipsize", "full")
-                .apply();
+        prefs.edit().putBoolean("compact", compact).apply();
 
         int zoom = (compact ? 0 : 1);
         int padding = (compact || !cards ? 0 : 1);

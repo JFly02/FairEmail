@@ -6,6 +6,10 @@
     <string name="redesign_folders_view_options">Filter and sort folders</string>
     <string name="redesign_folders_actions_hint">Open a folder’s menu for its settings and actions.</string>
     <string name="redesign_folders_row_actions">Actions for %1$s</string>
+    <string name="redesign_folders_expand_children">Show subfolders of %1$s</string>
+    <string name="redesign_folders_collapse_children">Hide subfolders of %1$s</string>
+    <string name="redesign_folders_expand_shortcuts">Show folder shortcuts for %1$s</string>
+    <string name="redesign_folders_collapse_shortcuts">Hide folder shortcuts for %1$s</string>
     <string name="redesign_folders_account_actions">Account options</string>
     <string name="redesign_folders_account_error">Show account error</string>
     <string name="redesign_folder_section_details">Folder details</string>

@@ -642,6 +642,10 @@ public class EntityFolder extends EntityOrder implements Serializable {
     }
 
     String getParentName() {
+        return getParentName(name, separator);
+    }
+
+    static String getParentName(String name, Character separator) {
         if (separator == null)
             return null;
         else {

@@ -6,4 +6,15 @@
     <string name="material_account_provider_unavailable">Provider sign-in requires a profile registered for this app. Import a profile or find the server settings to connect with a password your provider accepts.</string>
     <string name="material_account_profile_save_failed">Could not save the provider profile.</string>
     <string name="material_account_profile_invalid">The file does not contain a valid provider profile.</string>
+    <string name="material_gmail_registration_error">Google did not recognize this build when renewing Gmail access from Android. If your Google account offers app passwords, you can reconnect with one.</string>
+    <string name="material_gmail_use_app_password">Use a Google app password</string>
+    <string name="material_gmail_create_app_password">Create an app password on Google</string>
+    <string name="material_gmail_app_password">Google app password</string>
+    <string name="material_gmail_app_password_help">Turn on 2-Step Verification in your Google account and create an app password if available. The app checks incoming and outgoing mail before updating this account.</string>
+    <string name="material_gmail_app_password_format">Enter the 16-character app password from Google.</string>
+    <string name="material_gmail_app_password_rejected">Google rejected this app password. Check that you created it for this account.</string>
+    <string name="material_gmail_account_changed">This Gmail account has changed. Open the account again to check its sign-in method.</string>
+    <string name="material_gmail_reconnect">Reconnect</string>
+    <string name="material_gmail_sync_after_reconnect">Start syncing this account after reconnecting</string>
+    <string name="material_gmail_reconnected">Gmail account reconnected</string>
 </resources>

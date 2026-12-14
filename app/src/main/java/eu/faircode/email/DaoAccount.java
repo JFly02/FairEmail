@@ -56,6 +56,7 @@ public interface DaoAccount {
             "    AND identity.synchronize) AS identities" +
             ", drafts.id AS drafts, sent.id AS sent" +
             ", NULL AS folderId, NULL AS folderSeparator" +
+            ", NULL AS folderParent, 0 AS folderCollapsed" +
             ", NULL AS folderType, -1 AS folderOrder" +
             ", NULL AS folderName, NULL AS folderDisplay, NULL AS folderColor" +
             ", 0 AS folderSync, NULL AS folderState, NULL AS folderSyncState" +
@@ -94,6 +95,7 @@ public interface DaoAccount {
             " SELECT account.*" +
             ", 0 AS identities, 0 AS drafts, 0 AS sent" +
             ", folder.id AS folderId, folder.separator AS folderSeparator" +
+            ", folder.parent AS folderParent, folder.collapsed AS folderCollapsed" +
             ", folder.type AS folderType, folder.`order` AS folderOrder" +
             ", folder.name AS folderName, folder.display AS folderDisplay, folder.color AS folderColor" +
             ", folder.synchronize AS folderSync, folder.state AS foldeState, folder.sync_state AS folderSyncState" +
@@ -226,6 +228,11 @@ public interface DaoAccount {
             " WHERE id = :id" +
             " AND NOT (password IS :password AND auth_type = :auth_type AND provider = :provider)")
     int setAccountPassword(long id, String password, int auth_type, String provider);
+
+    @Query("UPDATE account SET password = :password" +
+            " WHERE id = :id AND user = :user AND password = :previous" +
+            " AND auth_type = :auth_type AND provider IS :provider")
+    int refreshAccountPassword(long id, String user, String previous, String password, int auth_type, String provider);
 
     @Query("UPDATE account" +
             " SET fingerprint = :fingerprint, insecure = :insecure" +

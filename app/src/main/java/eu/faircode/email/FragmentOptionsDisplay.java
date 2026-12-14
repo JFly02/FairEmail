@@ -1765,7 +1765,7 @@ public class FragmentOptionsDisplay extends FragmentBase implements SharedPrefer
             swReverseAlways.setEnabled(swReverseAddresses.isChecked());
 
             swSubjectTop.setChecked(prefs.getBoolean("subject_top", false));
-            swSubjectItalic.setChecked(prefs.getBoolean("subject_italic", true));
+            swSubjectItalic.setChecked(prefs.getBoolean("subject_italic", false));
             swHighlightSubject.setChecked(prefs.getBoolean("highlight_subject", false));
 
             int[] fontSizeValues = getResources().getIntArray(R.array.fontSizeValues);
@@ -1785,15 +1785,14 @@ public class FragmentOptionsDisplay extends FragmentBase implements SharedPrefer
                     break;
                 }
 
-            boolean compact = prefs.getBoolean("compact", false);
-            String sender_ellipsize = prefs.getString("sender_ellipsize", compact ? "end" : "full");
+            String sender_ellipsize = prefs.getString("sender_ellipsize", "end");
             for (int pos = 0; pos < ellipsizeValues.length; pos++)
                 if (ellipsizeValues[pos].equals(sender_ellipsize)) {
                     spSenderEllipsize.setSelection(pos);
                     break;
                 }
 
-            String subject_ellipsize = prefs.getString("subject_ellipsize", "full");
+            String subject_ellipsize = prefs.getString("subject_ellipsize", "end");
             for (int pos = 0; pos < ellipsizeValues.length; pos++)
                 if (ellipsizeValues[pos].equals(subject_ellipsize)) {
                     spSubjectEllipsize.setSelection(pos);
@@ -1804,8 +1803,8 @@ public class FragmentOptionsDisplay extends FragmentBase implements SharedPrefer
             swLabels.setChecked(prefs.getBoolean("labels_header", true));
             swFlags.setChecked(prefs.getBoolean("flags", true));
             swFlagsBackground.setChecked(prefs.getBoolean("flags_background", false));
-            swPreview.setChecked(prefs.getBoolean("preview", false));
-            swPreviewItalic.setChecked(prefs.getBoolean("preview_italic", true));
+            swPreview.setChecked(prefs.getBoolean("preview", true));
+            swPreviewItalic.setChecked(prefs.getBoolean("preview_italic", false));
             swPreviewItalic.setEnabled(swPreview.isChecked());
             spPreviewLines.setSelection(prefs.getInt("preview_lines", 1) - 1);
             spPreviewLines.setEnabled(swPreview.isChecked());

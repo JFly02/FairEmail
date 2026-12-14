@@ -6,4 +6,15 @@
     <string name="material_account_provider_unavailable">Für die Anmeldung beim Anbieter braucht diese App ein eigenes registriertes Profil. Importiere ein Profil oder ermittle die Servereinstellungen, um ein Passwort zu verwenden, das dein Anbieter akzeptiert.</string>
     <string name="material_account_profile_save_failed">Das Anbieterprofil konnte nicht gespeichert werden.</string>
     <string name="material_account_profile_invalid">Die Datei enthält kein gültiges Anbieterprofil.</string>
+    <string name="material_gmail_registration_error">Google erkennt diese App beim Erneuern der Gmail-Anmeldung über Android nicht. Wenn dein Google-Konto App-Passwörter anbietet, kannst du es damit erneut verbinden.</string>
+    <string name="material_gmail_use_app_password">Google-App-Passwort verwenden</string>
+    <string name="material_gmail_create_app_password">App-Passwort bei Google erstellen</string>
+    <string name="material_gmail_app_password">Google-App-Passwort</string>
+    <string name="material_gmail_app_password_help">Aktiviere die Bestätigung in zwei Schritten und erstelle im selben Google-Konto ein App-Passwort, wenn diese Option verfügbar ist. Die App prüft Empfang und Versand, bevor sie das Konto aktualisiert.</string>
+    <string name="material_gmail_app_password_format">Gib das 16-stellige App-Passwort von Google ein.</string>
+    <string name="material_gmail_app_password_rejected">Google hat das App-Passwort abgelehnt. Prüfe, ob du es für dieses Konto erstellt hast.</string>
+    <string name="material_gmail_account_changed">Dieses Gmail-Konto wurde geändert. Öffne das Konto erneut, um die Anmeldemethode zu prüfen.</string>
+    <string name="material_gmail_reconnect">Erneut verbinden</string>
+    <string name="material_gmail_sync_after_reconnect">Dieses Konto nach dem Verbinden synchronisieren</string>
+    <string name="material_gmail_reconnected">Gmail-Konto erneut verbunden</string>
 </resources>

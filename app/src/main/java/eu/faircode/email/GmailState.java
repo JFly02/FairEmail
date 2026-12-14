@@ -43,6 +43,7 @@ public class GmailState {
     private long acquired;
 
     static final String TYPE_GOOGLE = "com.google";
+    static final String REGISTRATION_ERROR = "UnregisteredOnApiConsole";
     private static final long TOKEN_LIFETIME = 60 * 60 * 1000L; // milliseconds
 
     private GmailState(String token, long acquired) {
@@ -157,6 +158,16 @@ public class GmailState {
             if (Objects.equals(account.name, user))
                 return account;
         return null;
+    }
+
+    static boolean hasRegistrationError(Throwable error) {
+        while (error != null) {
+            String message = error.getMessage();
+            if (message != null && message.contains(REGISTRATION_ERROR))
+                return true;
+            error = error.getCause();
+        }
+        return false;
     }
 
     public String jsonSerializeString() {

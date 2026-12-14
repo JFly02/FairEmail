@@ -2,6 +2,14 @@
 
 Unter **Einstellungen → E-Mail-Konto hinzufügen** stehen automatische Servererkennung, manuelles IMAP, POP3 und die Anmeldung beim Anbieter zur Auswahl. Die Servererkennung und die manuellen Varianten nutzen FairEmails vorhandene IMAP-, POP3- und SMTP-Verbindungen. Je nach Anbieter oder Kontorichtlinie ist dafür ein App-Passwort erforderlich.
 
+## Ein übernommenes Gmail-Konto erneut verbinden
+
+Bei `UnregisteredOnApiConsole` hat Google die Android-Autorisierung für diesen Build abgelehnt. Öffne unter **Einstellungen → Konten** das betroffene Konto und wähle **Google-App-Passwort verwenden** im Fehlerbereich oder über den Stift am Passwortfeld.
+
+Erstelle für dieses Google-Konto ein App-Passwort und füge es in der App ein. Google verlangt dafür die Bestätigung in zwei Schritten und kann die Option je nach Kontorichtlinie einschränken. Die App prüft die Anmeldung über Gmail-IMAP und -SMTP, bevor sie die Zugangsdaten des Kontos und seiner zugehörigen Gmail-Absender aktualisiert. Ordner, lokale Daten und Kontoeinstellungen bleiben erhalten. [Google-App-Passwörter](https://support.google.com/accounts/answer/185833)
+
+Wenn der Import die Synchronisierung pausiert hat, kannst du sie im Dialog nach erfolgreicher Anmeldung starten lassen.
+
 ## Eigenes Anbieterprofil
 
 **Beim E-Mail-Anbieter anmelden → Anbieterprofil importieren** öffnet die Android-Dateiauswahl. Ein Profil folgt dem Format der von FairEmail verwendeten `providers.xml`. Gib dem Profil eine eindeutige ID aus Buchstaben, Ziffern, Punkten, Unterstrichen oder Bindestrichen. Verwende die Zugangsdaten einer für diese App registrierten OAuth-Anwendung. Das Profil legt fest, welche OAuth- und Mailserver die App bei dieser Anmeldung anspricht. Das Profil braucht HTTPS-Adressen für Autorisierung und Token-Austausch. [XML-Format und Hintergrund](https://github.com/M66B/FairEmail/blob/master/FAQ.md#faq111)

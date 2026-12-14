@@ -168,6 +168,7 @@ public class FragmentAccount extends FragmentBase {
     private ContentLoadingProgressBar pbSave;
     private CheckBox cbIdentity;
     private TextView tvError;
+    private Button btnGmailAppPassword;
     private CheckBox cbTrust;
     private Button btnHelp;
     private Button btnSupport;
@@ -189,12 +190,14 @@ public class FragmentAccount extends FragmentBase {
     private String calendar = null;
     private String certificate = null;
     private boolean saving = false;
+    private boolean canReconnectGmail = false;
 
     private static final int REQUEST_COLOR = 1;
     private static final int REQUEST_AVATAR = 2;
     private static final int REQUEST_CALENDAR = 3;
     private static final int REQUEST_SAVE = 4;
     private static final int REQUEST_DELETE = 5;
+    private static final int REQUEST_GMAIL_APP_PASSWORD = 6;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -295,6 +298,8 @@ public class FragmentAccount extends FragmentBase {
         cbIdentity = view.findViewById(R.id.cbIdentity);
 
         tvError = view.findViewById(R.id.tvError);
+        btnGmailAppPassword = view.findViewById(R.id.btnGmailAppPassword);
+        btnGmailAppPassword.setOnClickListener(v -> onGmailAppPassword());
         cbTrust = view.findViewById(R.id.cbTrust);
         btnHelp = view.findViewById(R.id.btnHelp);
         btnSupport = view.findViewById(R.id.btnSupport);
@@ -725,6 +730,7 @@ public class FragmentAccount extends FragmentBase {
         cbIdentity.setVisibility(View.GONE);
 
         cbTrust.setVisibility(View.GONE);
+        btnGmailAppPassword.setVisibility(View.GONE);
         btnHelp.setVisibility(View.GONE);
         btnSupport.setVisibility(View.GONE);
         tvInstructions.setVisibility(View.GONE);
@@ -838,6 +844,7 @@ public class FragmentAccount extends FragmentBase {
                 tvSentWarning.setVisibility(View.GONE);
                 grpFolders.setVisibility(View.GONE);
                 grpError.setVisibility(View.GONE);
+                btnGmailAppPassword.setVisibility(View.GONE);
                 btnHelp.setVisibility(View.GONE);
                 btnSupport.setVisibility(View.GONE);
                 tvInstructions.setVisibility(View.GONE);
@@ -1064,6 +1071,7 @@ public class FragmentAccount extends FragmentBase {
                 Helper.setViewsEnabled(view, false);
                 pbSave.setVisibility(View.VISIBLE);
                 grpError.setVisibility(View.GONE);
+                btnGmailAppPassword.setVisibility(View.GONE);
                 btnHelp.setVisibility(View.GONE);
                 btnSupport.setVisibility(View.GONE);
                 tvInstructions.setVisibility(View.GONE);
@@ -1626,6 +1634,8 @@ public class FragmentAccount extends FragmentBase {
     private void showError(Throwable ex) {
         tvError.setText(Log.formatThrowable(ex, false));
         grpError.setVisibility(View.VISIBLE);
+        btnGmailAppPassword.setVisibility(canReconnectGmail && auth == AUTH_TYPE_GMAIL &&
+                GmailState.hasRegistrationError(ex) ? View.VISIBLE : View.GONE);
 
         if (ex instanceof EmailService.UntrustedException) {
             X509Certificate certificate = ((EmailService.UntrustedException) ex).getCertificate();
@@ -1660,6 +1670,17 @@ public class FragmentAccount extends FragmentBase {
                     scroll.smoothScrollTo(0, btnSupport.getBottom());
             }
         });
+    }
+
+    private void onGmailAppPassword() {
+        Bundle args = new Bundle();
+        args.putLong("account", id);
+        args.putBoolean("sync_disabled", !cbSynchronize.isChecked());
+
+        FragmentDialogGmailAppPassword fragment = new FragmentDialogGmailAppPassword();
+        fragment.setArguments(args);
+        fragment.setTargetFragment(this, REQUEST_GMAIL_APP_PASSWORD);
+        fragment.show(getParentFragmentManager(), "account:gmail-password");
     }
 
     @Override
@@ -1716,6 +1737,7 @@ public class FragmentAccount extends FragmentBase {
             protected void onExecuted(Bundle args, final EntityAccount account) {
                 // Get providers
                 final Context context = getContext();
+                canReconnectGmail = id >= 0 && FragmentDialogGmailAppPassword.canReconnect(account);
 
                 int colorAccent = Helper.resolveColor(context, androidx.appcompat.R.attr.colorAccent);
                 int textColorSecondary = Helper.resolveColor(context, android.R.attr.textColorSecondary);
@@ -1897,14 +1919,22 @@ public class FragmentAccount extends FragmentBase {
                         public void onClick(View view) {
                             PopupMenuLifecycle popupMenu = new PopupMenuLifecycle(context, FragmentAccount.this, view);
 
+                            if (canReconnectGmail)
+                                popupMenu.getMenu().add(Menu.NONE, R.string.material_gmail_use_app_password, 0,
+                                        R.string.material_gmail_use_app_password);
+                            else
+                                popupMenu.getMenu().add(Menu.NONE, R.string.title_account_auth_password, 2,
+                                        R.string.title_account_auth_password);
                             popupMenu.getMenu().add(Menu.NONE, R.string.title_account_auth_update, 1, R.string.title_account_auth_update);
-                            popupMenu.getMenu().add(Menu.NONE, R.string.title_account_auth_password, 2, R.string.title_account_auth_password);
 
                             popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
                                 @Override
                                 public boolean onMenuItemClick(MenuItem item) {
                                     int id = item.getItemId();
-                                    if (id == R.string.title_account_auth_update) {
+                                    if (id == R.string.material_gmail_use_app_password) {
+                                        onGmailAppPassword();
+                                        return true;
+                                    } else if (id == R.string.title_account_auth_update) {
                                         onUpdate();
                                         return true;
                                     } else if (id == R.string.title_account_auth_password) {
@@ -2115,6 +2145,10 @@ public class FragmentAccount extends FragmentBase {
                 case REQUEST_DELETE:
                     if (resultCode == RESULT_OK)
                         onDelete();
+                    break;
+                case REQUEST_GMAIL_APP_PASSWORD:
+                    if (resultCode == RESULT_OK)
+                        finish();
                     break;
             }
         } catch (Throwable ex) {

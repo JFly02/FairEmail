@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="redesign_folders_expand_children">Unterordner von %1$s anzeigen</string>
+    <string name="redesign_folders_collapse_children">Unterordner von %1$s ausblenden</string>
+    <string name="redesign_folders_expand_shortcuts">Ordnerverknüpfungen für %1$s anzeigen</string>
+    <string name="redesign_folders_collapse_shortcuts">Ordnerverknüpfungen für %1$s ausblenden</string>
     <string name="redesign_folders_find">Ordner finden</string>
     <string name="redesign_folders_search_messages">Nachrichten suchen</string>
     <string name="redesign_folders_no_match">Keine passenden Ordner</string>

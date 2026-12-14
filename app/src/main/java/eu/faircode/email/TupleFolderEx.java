@@ -62,6 +62,8 @@ public class TupleFolderEx extends EntityFolder implements Serializable {
     @Ignore
     public List<TupleFolderEx> child_refs;
     @Ignore
+    public boolean hasVisibleChildren;
+    @Ignore
     public int childs_unseen = 0;
 
     boolean isHidden(boolean selecting) {
@@ -89,6 +91,7 @@ public class TupleFolderEx extends EntityFolder implements Serializable {
                     this.flagged == other.flagged &&
                     this.executing == other.executing &&
                     this.indentation == other.indentation &&
+                    this.hasVisibleChildren == other.hasVisibleChildren &&
                     this.childs_unseen == other.childs_unseen);
         } else
             return false;

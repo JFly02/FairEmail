@@ -55,6 +55,7 @@ import androidx.appcompat.widget.PopupMenu;
 import androidx.constraintlayout.widget.Group;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.view.MenuCompat;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.Lifecycle;
@@ -79,7 +80,9 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder> {
     private Fragment parentFragment;
@@ -114,6 +117,7 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
     private boolean debug;
 
     private String search = null;
+    private String findQuery = null;
     private List<Long> disabledIds = new ArrayList<>();
     private List<TupleFolderEx> all = new ArrayList<>();
     private List<TupleFolderEx> selected = new ArrayList<>();
@@ -268,7 +272,8 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                     p = dp3;
             view.setPadding(p, p, p, p);
             view.setActivated(folder.tbc != null || folder.rename != null || folder.tbd != null);
-            view.setAlpha(folder.hide || folder.isHidden(listener != null) || disabled ? Helper.LOW_LIGHT : 1.0f);
+            view.setAlpha(folder.hide || folder.isHidden(listener != null) ||
+                    (disabled && (folder.selectable || !folder.hasVisibleChildren)) ? Helper.LOW_LIGHT : 1.0f);
 
             if (listener == null && selectedModel != null)
                 itemView.setBackgroundColor(
@@ -321,15 +326,22 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                     ivReadOnly.setVisibility(!show_compact && folder.read_only ? View.VISIBLE : View.GONE);
             }
 
+            boolean filtering = !TextUtils.isEmpty(search);
             ViewGroup.LayoutParams lp = vwLevel.getLayoutParams();
-            lp.width = (account < 0 && !primary ? 1 : folder.indentation) * dp12;
+            lp.width = (account < 0 && !primary || filtering ? 1 : Math.min(folder.indentation, 4)) * dp12;
             vwLevel.setLayoutParams(lp);
 
-            ibExpander.setImageLevel(folder.collapsed ? 1 /* more */ : 0 /* less */);
-            ibExpander.setContentDescription(context.getString(folder.collapsed ? R.string.title_accessibility_expand : R.string.title_accessibility_collapse));
-            ibExpander.setVisibility((account < 0 && !primary) || !folder.expander
+            boolean collapsed = folder.collapsed && !revealSubfolders();
+            String name = (filtering ? folder.getDisplayName(context) : folder.getDisplayName(context, folder.parent_ref));
+            ibExpander.setImageLevel(collapsed ? 1 /* more */ : 0 /* less */);
+            String action = context.getString(collapsed
+                    ? R.string.redesign_folders_expand_children
+                    : R.string.redesign_folders_collapse_children, name);
+            ibExpander.setContentDescription(action);
+            ViewCompat.setTooltipText(ibExpander, action);
+            ibExpander.setVisibility((account < 0 && !primary) || !folder.expander || filtering
                     ? View.GONE
-                    : folder.child_refs != null && folder.child_refs.size() > 0
+                    : folder.hasVisibleChildren && !revealSubfolders()
                       ? View.VISIBLE : View.INVISIBLE);
 
             if (listener == null && folder.selectable) {
@@ -357,7 +369,7 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                         R.string.redesign_folders_row_actions, folder.getDisplayName(context)));
             }
 
-            int cunseen = (folder.collapsed ? folder.childs_unseen : 0);
+            int cunseen = (collapsed ? folder.childs_unseen : 0);
             int unseen = folder.unseen + cunseen;
             int unexposed = (show_unexposed ? folder.unexposed : 0);
 
@@ -370,10 +382,9 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                 }
                 if (unexposed > 0)
                     sb.append('\u2B51');
-                tvName.setText(context.getString(R.string.title_name_count,
-                        folder.getDisplayName(context, folder.parent_ref), sb));
+                tvName.setText(context.getString(R.string.title_name_count, name, sb));
             } else
-                tvName.setText(folder.getDisplayName(context, folder.parent_ref));
+                tvName.setText(name);
 
             tvName.setTypeface(unseen > 0 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             tvName.setTextColor(unseen > 0 ? colorUnread : textColorSecondary);
@@ -494,7 +505,8 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                 int id = view.getId();
                 if (id == R.id.folder_row_actions) {
                     onLongClick(view);
-                } else if (id == R.id.ibExpander) {
+                } else if (id == R.id.ibExpander || (id == R.id.clItem &&
+                        !folder.selectable && folder.hasVisibleChildren && !revealSubfolders())) {
                     onCollapse(folder, pos);
                 } else if (show_flagged &&
                         (id == R.id.tvMessages || id == R.id.ibMessages)) {
@@ -1631,39 +1643,35 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
             hierarchical = filtered;
         } else {
             List<TupleFolderEx> parents = new ArrayList<>();
-            Map<Long, TupleFolderEx> idFolder = new HashMap<>();
-            Map<Long, List<TupleFolderEx>> parentChilds = new HashMap<>();
+            Map<Long, TupleFolderEx> foldersById = new HashMap<>();
+            Map<Long, Map<String, TupleFolderEx>> foldersByName = new HashMap<>();
 
             for (TupleFolderEx folder : folders) {
                 folder.indentation = 0;
                 folder.expander = true;
                 folder.parent_ref = null;
                 folder.child_refs = null;
+                folder.hasVisibleChildren = false;
                 folder.childs_unseen = 0;
 
-                idFolder.put(folder.id, folder);
-                if (folder.parent == null)
-                    parents.add(folder);
-                else {
-                    if (!parentChilds.containsKey(folder.parent))
-                        parentChilds.put(folder.parent, new ArrayList<TupleFolderEx>());
-                    parentChilds.get(folder.parent).add(folder);
-                }
+                foldersById.put(folder.id, folder);
+                foldersByName.computeIfAbsent(folder.account, unused -> new HashMap<>()).put(folder.name, folder);
             }
 
             TupleFolderEx root = new TupleFolderEx();
             root.name = "[root]";
             root.child_refs = parents;
-            for (TupleFolderEx parent : parents)
-                parent.parent_ref = root;
-
-            for (long pid : parentChilds.keySet()) {
-                TupleFolderEx parent = idFolder.get(pid);
-                if (parent != null) {
-                    parent.child_refs = parentChilds.get(pid);
-                    for (TupleFolderEx child : parent.child_refs)
-                        child.parent_ref = parent;
-                }
+            for (TupleFolderEx folder : folders) {
+                TupleFolderEx parent = foldersById.get(folder.parent);
+                // Backup imports retain the path but get new folder IDs.
+                if (parent == null)
+                    parent = foldersByName.get(folder.account).get(folder.getParentName());
+                if (parent == null || parent == folder || !Objects.equals(parent.account, folder.account))
+                    parent = root;
+                if (parent.child_refs == null)
+                    parent.child_refs = new ArrayList<>();
+                parent.child_refs.add(folder);
+                folder.parent_ref = parent;
             }
 
             boolean anyChild = false;
@@ -1691,9 +1699,9 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
             items = hierarchical;
         else {
             items = new ArrayList<>();
-            String query = search.toLowerCase().trim();
+            String query = search.toLowerCase(Locale.getDefault()).trim();
             for (TupleFolderEx item : hierarchical)
-                if (item.getDisplayName(context).toLowerCase().contains(query))
+                if (item.getDisplayName(context).toLowerCase(Locale.getDefault()).contains(query))
                     items.add(item);
         }
 
@@ -1751,31 +1759,38 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
     }
 
     public void search(String query) {
-        Log.i("Contacts query=" + query);
+        boolean wasRevealing = revealSubfolders();
         search = query;
         set(all);
+        if (wasRevealing != revealSubfolders())
+            notifyItemRangeChanged(0, getItemCount());
     }
 
     public void search(String query, final int result, final ISearchResult intf) {
+        boolean wasRevealing = revealSubfolders();
+        findQuery = query;
+        if (wasRevealing != revealSubfolders()) {
+            set(all);
+            notifyItemRangeChanged(0, getItemCount());
+        }
         if (TextUtils.isEmpty(query)) {
             intf.onNotFound();
             return;
         }
 
-        // Expand all
-        for (TupleFolderEx folder : all)
-            folder.collapsed = false;
-        set(all);
-
-        // Delay search until after expanding
+        // Let RecyclerView apply the temporary expansion before scrolling to a match.
         ApplicationEx.getMainHandler().post(new Runnable() {
             @Override
             public void run() {
+                if (!Objects.equals(findQuery, query))
+                    return;
+
+                String needle = query.toLowerCase(Locale.getDefault());
                 int pos = -1;
                 int next = -1;
                 int count = result + 1;
                 for (int i = 0; i < selected.size(); i++)
-                    if (selected.get(i).getDisplayName(context).toLowerCase().contains(query.toLowerCase())) {
+                    if (selected.get(i).getDisplayName(context).toLowerCase(Locale.getDefault()).contains(needle)) {
                         count--;
                         if (count == 0)
                             pos = i;
@@ -1796,6 +1811,10 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
         void onFound(int pos, boolean hasNext);
 
         void onNotFound();
+    }
+
+    private boolean revealSubfolders() {
+        return !TextUtils.isEmpty(search) || !TextUtils.isEmpty(findQuery);
     }
 
     private List<TupleFolderEx> getHierarchical(List<TupleFolderEx> parents, int indentation, boolean sort_unread_atop) {
@@ -1821,7 +1840,7 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                 childs = getHierarchical(parent.child_refs, indentation + 1, sort_unread_atop);
                 for (TupleFolderEx child : childs) {
                     parent.childs_unseen += child.unseen;
-                    if (child.collapsed)
+                    if (child.collapsed && !revealSubfolders())
                         parent.childs_unseen += child.childs_unseen;
                 }
             }
@@ -1832,9 +1851,10 @@ public class AdapterFolder extends RecyclerView.Adapter<AdapterFolder.ViewHolder
                     (parent.subscribed != null && parent.subscribed) ||
                     (childs != null && childs.size() > 0)) {
                 parent.indentation = indentation;
+                parent.hasVisibleChildren = childs != null && !childs.isEmpty();
                 if (show_hidden || !parent.isHidden(listener != null)) {
                     result.add(parent);
-                    if (!parent.collapsed && childs != null)
+                    if (parent.hasVisibleChildren && (!parent.collapsed || revealSubfolders()))
                         result.addAll(childs);
                 }
             }

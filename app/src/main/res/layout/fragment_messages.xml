@@ -364,7 +364,7 @@
 
             <include
                 android:id="@+id/inGroup"
-                layout="@layout/item_group"
+                layout="@layout/item_message_group"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 app:layout_constraintEnd_toEndOf="parent"

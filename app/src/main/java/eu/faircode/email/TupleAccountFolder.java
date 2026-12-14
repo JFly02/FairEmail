@@ -35,6 +35,8 @@ public class TupleAccountFolder extends EntityAccount {
 
     public Long folderId;
     public Character folderSeparator;
+    public Long folderParent;
+    public boolean folderCollapsed;
     public String folderType;
     public Integer folderOrder;
     public String folderName;
@@ -140,6 +142,8 @@ public class TupleAccountFolder extends EntityAccount {
 
                     Objects.equals(this.folderId, other.folderId) &&
                     Objects.equals(this.folderSeparator, other.folderSeparator) &&
+                    Objects.equals(this.folderParent, other.folderParent) &&
+                    this.folderCollapsed == other.folderCollapsed &&
                     Objects.equals(this.folderType, other.folderType) &&
                     Objects.equals(this.folderOrder, other.folderOrder) &&
                     Objects.equals(this.folderName, other.folderName) &&

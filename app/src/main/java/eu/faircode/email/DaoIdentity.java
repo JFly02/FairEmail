@@ -140,6 +140,13 @@ public interface DaoIdentity {
             " AND NOT (password IS :password AND auth_type IS :new_auth_type AND provider = :provider)")
     int setIdentityPassword(long account, String user, String password, Integer auth_type, int new_auth_type, String provider);
 
+    @Query("UPDATE identity SET password = :password, auth_type = :passwordAuth, provider = NULL, error = NULL" +
+            " WHERE account = :account AND user = :user AND auth_type = :gmailAuth" +
+            " AND host = :host COLLATE NOCASE AND NOT insecure" +
+            " AND ((port = 465 AND starttls = :ssl) OR (port = 587 AND starttls = :starttls))")
+    int reconnectGmailIdentities(long account, String user, String host, String password,
+                                 int gmailAuth, int passwordAuth, int ssl, int starttls);
+
     @Query("UPDATE identity" +
             " SET fingerprint = :fingerprint, insecure = :insecure" +
             " WHERE account = :account" +
