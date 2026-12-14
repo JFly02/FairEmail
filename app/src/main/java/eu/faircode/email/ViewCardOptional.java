@@ -59,9 +59,9 @@ public class ViewCardOptional extends CardView {
         compact = prefs.getBoolean("compact", false);
         padding = prefs.getInt("view_padding", compact || !cards ? 0 : 1);
 
-        margin = Helper.dp2pixels(context, (padding + (cards ? 1 : 0)) * 3);
+        margin = Helper.dp2pixels(context, (padding + (cards ? 1 : 0)) * 2);
 
-        setRadius(cards ? margin : 0);
+        setRadius(cards ? Helper.dp2pixels(context, 16) : 0);
         setCardElevation(0);
         setCardBackgroundColor(Color.TRANSPARENT);
     }
