@@ -12,7 +12,9 @@ Build a test APK with JDK 21, Android SDK 37.0, NDK 27.3.13750724 and CMake 3.22
 ./gradlew :app:assembleGithubDebug
 ```
 
-The test build has its own Android app ID and can be installed alongside upstream FairEmail. Its app data starts separately. OAuth providers whose registrations depend on the app ID, signing certificate, or callback URL need registrations for this fork. The upstream purchase and update services are designed for upstream releases.
+The default application ID is `app.fairemail.material` with a `.debug` suffix for test builds. It can be installed alongside upstream FairEmail and uses separate app data. A distribution can set its own ID with the Gradle property `fairemailApplicationId`. OAuth registrations must match the installed build.
+
+For GitHub-distributed builds, set `fairemailReleaseRepository` to an `owner/repository` pair to enable GitHub release lookup and release links. The default build shows the bundled changelog.
 
 The original FairEmail project documentation and attribution follow below.
 

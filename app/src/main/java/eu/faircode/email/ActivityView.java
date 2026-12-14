@@ -1027,14 +1027,16 @@ public class ActivityView extends ActivityBilling implements FragmentManager.OnB
         }, new Callable<Boolean>() {
             @Override
             public Boolean call() {
-                boolean play = Helper.isPlayStoreInstall();
-                if (!play) {
-                    if (!drawerLayout.isLocked(drawerContainer))
-                        drawerLayout.closeDrawer(drawerContainer);
-                    checkUpdate(true);
-                    checkAnnouncements(true);
-                }
-                return !play;
+                boolean hasReleaseSource = !TextUtils.isEmpty(BuildConfig.GITHUB_LATEST_API) ||
+                        !TextUtils.isEmpty(BuildConfig.BITBUCKET_DOWNLOADS_API);
+                if (Helper.isPlayStoreInstall() ||
+                        (!hasReleaseSource && TextUtils.isEmpty(BuildConfig.ANNOUNCEMENT_URI)))
+                    return false;
+                if (!drawerLayout.isLocked(drawerContainer))
+                    drawerLayout.closeDrawer(drawerContainer);
+                checkUpdate(true);
+                checkAnnouncements(true);
+                return true;
             }
         }).setSeparated().setSubtitle(BuildConfig.VERSION_NAME));
 
@@ -1794,6 +1796,10 @@ public class ActivityView extends ActivityBilling implements FragmentManager.OnB
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         boolean updates = prefs.getBoolean("updates", true);
         boolean beta = prefs.getBoolean("beta", false) && !TextUtils.isEmpty(BuildConfig.BITBUCKET_DOWNLOADS_API);
+        String endpoint = beta ? BuildConfig.BITBUCKET_DOWNLOADS_API : BuildConfig.GITHUB_LATEST_API;
+        if (TextUtils.isEmpty(endpoint))
+            return;
+
         boolean weekly = prefs.getBoolean("weekly", Helper.hasPlayStore(this));
         long last_update_check = prefs.getLong("last_update_check", 0);
 
@@ -1819,10 +1825,6 @@ public class ActivityView extends ActivityBilling implements FragmentManager.OnB
                 StringBuilder response = new StringBuilder();
                 HttpsURLConnection urlConnection = null;
                 try {
-                    String endpoint = beta ? BuildConfig.BITBUCKET_DOWNLOADS_API : BuildConfig.GITHUB_LATEST_API;
-                    if (TextUtils.isEmpty(endpoint))
-                        return null;
-
                     URL latest = new URL(endpoint);
                     urlConnection = (HttpsURLConnection) latest.openConnection();
                     urlConnection.setRequestMethod("GET");

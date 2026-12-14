@@ -25,6 +25,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -84,6 +85,8 @@ public class FragmentAbout extends FragmentBase {
             public void onClick(View v) {
                 if (BuildConfig.PLAY_STORE_RELEASE)
                     Helper.view(v.getContext(), Helper.getIntentRate(v.getContext()));
+                else if (TextUtils.isEmpty(BuildConfig.CHANGELOG))
+                    onMenuChangelog();
                 else
                     Helper.view(v.getContext(), Uri.parse(BuildConfig.CHANGELOG), false);
             }

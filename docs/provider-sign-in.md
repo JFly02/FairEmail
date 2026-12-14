@@ -6,12 +6,12 @@ Unter **Einstellungen → E-Mail-Konto hinzufügen** stehen automatische Servere
 
 **Beim E-Mail-Anbieter anmelden → Anbieterprofil importieren** öffnet die Android-Dateiauswahl. Ein Profil folgt dem Format der von FairEmail verwendeten `providers.xml`. Gib dem Profil eine eindeutige ID aus Buchstaben, Ziffern, Punkten, Unterstrichen oder Bindestrichen. Verwende die Zugangsdaten einer für diese App registrierten OAuth-Anwendung. Das Profil legt fest, welche OAuth- und Mailserver die App bei dieser Anmeldung anspricht. Das Profil braucht HTTPS-Adressen für Autorisierung und Token-Austausch. [XML-Format und Hintergrund](https://github.com/M66B/FairEmail/blob/master/FAQ.md#faq111)
 
-Für Anbieter, die benutzerdefinierte URI-Schemata akzeptieren, kann die Registrierung beispielsweise die folgende Rücksprungadresse verwenden.
+Akzeptiert dein Anbieter ein eigenes URI-Schema, verwende die Android-Paket-ID des installierten Builds vor `:/oauth`. In der Standardkonfiguration sind das die folgenden Adressen.
 
-| Build | Rücksprungadresse |
-| --- | --- |
-| Test-APK | `io.github.jfly02.fairemail.material.debug:/oauth` |
-| Eigenständig signierter Release-Build | `io.github.jfly02.fairemail.material:/oauth` |
+- **Test-APK** `app.fairemail.material.debug:/oauth`
+- **Release-Build** `app.fairemail.material:/oauth`
+
+Verwendet dein Build eine eigene `fairemailApplicationId`, nimm diese Paket-ID und beim Debug-Build zusätzlich das Suffix `.debug`.
 
 Trage im XML unter `redirectUri` dieselbe Adresse ein wie beim Anbieter. Die Liste zeigt OAuth-Profile an, deren Rücksprungadresse zur installierten App passt. Der Import ersetzt die zuvor importierte Profildatei erst nach erfolgreicher Prüfung des XML. Die automatische Servererkennung verwendet die eingebauten Anbieterprofile und die vorhandene Netzwerkerkennung. Erstellte Mail-Konten referenzieren ihre Profil-ID. Beim Ersetzen der Datei müssen Profile für bestehende OAuth-Konten mit derselben ID enthalten sein.
 
