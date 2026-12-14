@@ -15,7 +15,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/badge" />
 
-    <eu.faircode.email.ViewStripe
+    <eu.faircode.email.ViewMessageStripe
         android:id="@+id/vwColor"
         android:layout_width="6dp"
         android:layout_height="0dp"

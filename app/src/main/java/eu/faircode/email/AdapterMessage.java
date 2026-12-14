@@ -2048,12 +2048,18 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
         private void bindDayCorners(TupleMessageEx message, int position) {
             if (!compact || viewType == ViewType.THREAD || position == RecyclerView.NO_POSITION) {
                 card.setGroupCorners(true, true);
+                if (vwColor instanceof ViewMessageStripe)
+                    ((ViewMessageStripe) vwColor).setGroupCorners(true, true);
                 return;
             }
 
             TupleMessageEx previous = (position > 0 ? differ.getItem(position - 1) : null);
             TupleMessageEx next = (position + 1 < differ.getItemCount() ? differ.getItem(position + 1) : null);
-            card.setGroupCorners(!sameDay(previous, message), !sameDay(message, next));
+            boolean roundTop = !sameDay(previous, message);
+            boolean roundBottom = !sameDay(message, next);
+            card.setGroupCorners(roundTop, roundBottom);
+            if (vwColor instanceof ViewMessageStripe)
+                ((ViewMessageStripe) vwColor).setGroupCorners(roundTop, roundBottom);
         }
 
         private boolean sameDay(TupleMessageEx first, TupleMessageEx second) {
