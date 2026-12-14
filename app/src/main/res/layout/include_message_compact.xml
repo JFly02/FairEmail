@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="62dp">
+    android:minHeight="54dp">
 
     <ImageView
         android:id="@+id/ivBadge"
@@ -30,7 +30,7 @@
     <View
         android:id="@+id/paddingTop"
         android:layout_width="match_parent"
-        android:layout_height="5dp"
+        android:layout_height="2dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -58,14 +58,15 @@
 
     <ImageButton
         android:id="@+id/ibAvatar"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="@null"
         android:padding="0dp"
         android:scaleType="centerCrop"
         app:layout_constraintStart_toEndOf="@id/paddingStart"
-        app:layout_constraintTop_toBottomOf="@id/paddingTop"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:srcCompat="@drawable/twotone_person_24" />
 
     <ImageButton
@@ -231,25 +232,26 @@
 
     <ImageButton
         android:id="@+id/ibFlagged"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="@null"
-        android:padding="12dp"
+        android:layout_marginTop="7dp"
+        android:padding="11dp"
         android:visibility="visible"
-        app:layout_constraintBottom_toBottomOf="@id/tvSubject"
         app:layout_constraintEnd_toStartOf="@id/paddingEnd"
-        app:layout_constraintTop_toTopOf="@id/tvSubject"
+        app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/baseline_star_24" />
 
     <ImageView
         android:id="@+id/ivAttachmentsSide"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
         android:contentDescription="@string/title_accessibility_attachment"
         android:visibility="gone"
+        android:layout_marginBottom="2dp"
         app:layout_constraintEnd_toStartOf="@id/paddingEnd"
-        app:layout_constraintTop_toBottomOf="@id/ibFlagged"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:srcCompat="@drawable/twotone_attachment_24"
         app:tint="?android:attr/textColorSecondary" />
 
@@ -456,7 +458,7 @@
     <View
         android:id="@+id/paddingBottom"
         android:layout_width="match_parent"
-        android:layout_height="4dp"
+        android:layout_height="2dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvError" />

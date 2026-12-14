@@ -23,7 +23,7 @@ abstract class GenerateMailShortcuts extends DefaultTask {
     }
 }
 
-def getVersionCode = { -> return 2347 }
+def getVersionCode = { -> return 2349 }
 def getRevision = { -> return "a" }
 def getReleaseName = { -> return "Elopteryx" }
 // https://en.wikipedia.org/wiki/List_of_dinosaur_genera

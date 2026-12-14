@@ -68,13 +68,19 @@ public class ViewCardOptional extends CardView {
 
     @Override
     protected void onAttachedToWindow() {
+        boolean dense = "dense_message".equals(getTag());
         if (cards) {
             ViewGroup.MarginLayoutParams lparam = (ViewGroup.MarginLayoutParams) getLayoutParams();
-            lparam.setMargins(margin, margin, margin, margin);
+            if (dense)
+                lparam.setMargins(Helper.dp2pixels(getContext(), 2), 0,
+                        Helper.dp2pixels(getContext(), 2), 0);
+            else
+                lparam.setMargins(margin, margin, margin, margin);
             setLayoutParams(lparam);
         }
 
-        setContentPadding(margin, margin, margin, margin);
+        setContentPadding(dense ? 0 : margin, dense ? 0 : margin,
+                dense ? 0 : margin, dense ? 0 : margin);
 
         super.onAttachedToWindow();
     }

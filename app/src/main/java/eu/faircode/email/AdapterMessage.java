@@ -367,7 +367,6 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             CompoundButton.OnCheckedChangeListener,
             View.OnLayoutChangeListener {
         private ViewCardOptional card;
-        private View groupDivider;
         private View view;
         private View header;
 
@@ -759,7 +758,6 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             super(itemView);
 
             card = itemView.findViewById(R.id.card);
-            groupDivider = itemView.findViewById(R.id.vwGroupDivider);
             view = itemView.findViewById(R.id.clItem);
             header = itemView.findViewById(R.id.inHeader);
 
@@ -820,10 +818,12 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             if (tvSubject != null) {
                 tvSubject.setTextColor(colorSubject);
 
-                boolean full = "full".equals(subject_ellipsize);
+                boolean full = !compact && "full".equals(subject_ellipsize);
                 tvSubject.setSingleLine(!full);
 
-                if ("start".equals(subject_ellipsize))
+                if (compact)
+                    tvSubject.setEllipsize(TextUtils.TruncateAt.END);
+                else if ("start".equals(subject_ellipsize))
                     tvSubject.setEllipsize(TextUtils.TruncateAt.START);
                 else if ("end".equals(subject_ellipsize))
                     tvSubject.setEllipsize(TextUtils.TruncateAt.END);
@@ -1665,7 +1665,6 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
 
             // Starred
             bindFlagged(message, expanded);
-            bindDateGroup(message, getBindingAdapterPosition());
 
             // Expand warning
             bindExpandWarning(message, expanded);
@@ -1800,7 +1799,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             if (singleSender != (tvFrom.getMaxLines() == 1))
                 tvFrom.setSingleLine(singleSender);
 
-            boolean singleSubject = !"full".equals(subject_ellipsize);
+            boolean singleSubject = compact || !"full".equals(subject_ellipsize);
             if (singleSubject != (tvSubject.getMaxLines() == 1))
                 tvSubject.setSingleLine(singleSubject);
 
@@ -2043,38 +2042,6 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
                 tvFrom.setTag(colorUnseen);
                 tvFrom.setTextColor(colorUnseen);
             }
-        }
-
-        private void bindDateGroup(TupleMessageEx message, int position) {
-            if (position == RecyclerView.NO_POSITION)
-                return;
-
-            TupleMessageEx previous = (position > 0 ? differ.getItem(position - 1) : null);
-            TupleMessageEx next = (position + 1 < differ.getItemCount() ? differ.getItem(position + 1) : null);
-            boolean hasPrevious = sameDateGroup(previous, message);
-            boolean hasNext = sameDateGroup(message, next);
-            boolean grouped = hasPrevious || hasNext;
-
-            card.setRadius(Helper.dp2pixels(context, grouped ? 3 : 16));
-            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
-            params.topMargin = Helper.dp2pixels(context, hasPrevious ? 0 : 2);
-            params.bottomMargin = Helper.dp2pixels(context, hasNext ? 0 : 2);
-            card.setLayoutParams(params);
-            groupDivider.setVisibility(hasNext ? View.VISIBLE : View.GONE);
-        }
-
-        private boolean sameDateGroup(TupleMessageEx first, TupleMessageEx second) {
-            if (first == null || second == null || first.received == null || second.received == null ||
-                    !Objects.equals(first.accountCategory, second.accountCategory))
-                return false;
-
-            Calendar firstDate = Calendar.getInstance();
-            firstDate.setTimeInMillis(first.received);
-            Calendar secondDate = Calendar.getInstance();
-            secondDate.setTimeInMillis(second.received);
-            return firstDate.get(Calendar.ERA) == secondDate.get(Calendar.ERA) &&
-                    firstDate.get(Calendar.YEAR) == secondDate.get(Calendar.YEAR) &&
-                    firstDate.get(Calendar.DAY_OF_YEAR) == secondDate.get(Calendar.DAY_OF_YEAR);
         }
 
         private void bindFlagged(TupleMessageEx message, boolean expanded) {

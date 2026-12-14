@@ -1155,6 +1155,9 @@ public class ApplicationEx extends Application
             editor.putBoolean("subject_italic", false);
         }
 
+        if (version < 2348)
+            editor.putInt("view_padding", 0);
+
         if (version < BuildConfig.VERSION_CODE)
             editor.putInt("previous_version", version);
         editor.putInt("version", BuildConfig.VERSION_CODE);
