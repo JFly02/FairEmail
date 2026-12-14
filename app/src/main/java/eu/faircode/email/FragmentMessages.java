@@ -1031,7 +1031,10 @@ public class FragmentMessages extends FragmentBase
 
             @Override
             public void getItemOffsets(Rect outRect, View view, RecyclerView parent, RecyclerView.State state) {
-                super.getItemOffsets(outRect, view, parent, state);
+                if (cards)
+                    outRect.setEmpty();
+                else
+                    super.getItemOffsets(outRect, view, parent, state);
                 int pos = parent.getChildAdapterPosition(view);
                 if (pos > 0)
                     outRect.top += spacing;
