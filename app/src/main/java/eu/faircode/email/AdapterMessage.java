@@ -367,6 +367,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             CompoundButton.OnCheckedChangeListener,
             View.OnLayoutChangeListener {
         private ViewCardOptional card;
+        private View groupDivider;
         private View view;
         private View header;
 
@@ -392,6 +393,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
         private ImageView ivAnswered;
         private ImageView ivForwarded;
         private ImageView ivAttachments;
+        private ImageView ivAttachmentsSide;
         private TextView tvSubject;
         private TextView tvKeywords;
         private TextView tvFolder;
@@ -757,6 +759,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             super(itemView);
 
             card = itemView.findViewById(R.id.card);
+            groupDivider = itemView.findViewById(R.id.vwGroupDivider);
             view = itemView.findViewById(R.id.clItem);
             header = itemView.findViewById(R.id.inHeader);
 
@@ -782,6 +785,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             ivAnswered = itemView.findViewById(R.id.ivAnswered);
             ivForwarded = itemView.findViewById(R.id.ivForwarded);
             ivAttachments = itemView.findViewById(R.id.ivAttachments);
+            ivAttachmentsSide = itemView.findViewById(R.id.ivAttachmentsSide);
             tvSubject = itemView.findViewById(subject_top ? R.id.tvFrom : R.id.tvSubject);
             tvKeywords = itemView.findViewById(R.id.tvKeywords);
             tvExpand = itemView.findViewById(R.id.tvExpand);
@@ -1611,6 +1615,9 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             ivAnswered.setVisibility(message.ui_answered ? View.VISIBLE : View.GONE);
             ivForwarded.setVisibility(message.isForwarded() ? View.VISIBLE : View.GONE);
             ivAttachments.setVisibility(message.totalAttachments > 0 ? View.VISIBLE : View.GONE);
+            ivAttachmentsSide.setVisibility(compact && message.totalAttachments > 0 ? View.VISIBLE : View.GONE);
+            if (compact)
+                ivAttachments.setVisibility(View.GONE);
 
             if (viewType == ViewType.FOLDER)
                 tvFolder.setText(outbox ? message.identityEmail : message.accountName);
@@ -1658,6 +1665,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
 
             // Starred
             bindFlagged(message, expanded);
+            bindDateGroup(message, getBindingAdapterPosition());
 
             // Expand warning
             bindExpandWarning(message, expanded);
@@ -2035,6 +2043,38 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
                 tvFrom.setTag(colorUnseen);
                 tvFrom.setTextColor(colorUnseen);
             }
+        }
+
+        private void bindDateGroup(TupleMessageEx message, int position) {
+            if (position == RecyclerView.NO_POSITION)
+                return;
+
+            TupleMessageEx previous = (position > 0 ? differ.getItem(position - 1) : null);
+            TupleMessageEx next = (position + 1 < differ.getItemCount() ? differ.getItem(position + 1) : null);
+            boolean hasPrevious = sameDateGroup(previous, message);
+            boolean hasNext = sameDateGroup(message, next);
+            boolean grouped = hasPrevious || hasNext;
+
+            card.setRadius(Helper.dp2pixels(context, grouped ? 3 : 16));
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
+            params.topMargin = Helper.dp2pixels(context, hasPrevious ? 0 : 2);
+            params.bottomMargin = Helper.dp2pixels(context, hasNext ? 0 : 2);
+            card.setLayoutParams(params);
+            groupDivider.setVisibility(hasNext ? View.VISIBLE : View.GONE);
+        }
+
+        private boolean sameDateGroup(TupleMessageEx first, TupleMessageEx second) {
+            if (first == null || second == null || first.received == null || second.received == null ||
+                    !Objects.equals(first.accountCategory, second.accountCategory))
+                return false;
+
+            Calendar firstDate = Calendar.getInstance();
+            firstDate.setTimeInMillis(first.received);
+            Calendar secondDate = Calendar.getInstance();
+            secondDate.setTimeInMillis(second.received);
+            return firstDate.get(Calendar.ERA) == secondDate.get(Calendar.ERA) &&
+                    firstDate.get(Calendar.YEAR) == secondDate.get(Calendar.YEAR) &&
+                    firstDate.get(Calendar.DAY_OF_YEAR) == secondDate.get(Calendar.DAY_OF_YEAR);
         }
 
         private void bindFlagged(TupleMessageEx message, boolean expanded) {

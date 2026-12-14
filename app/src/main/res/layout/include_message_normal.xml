@@ -239,6 +239,17 @@
         app:layout_constraintTop_toTopOf="@id/tvSubject"
         app:srcCompat="@drawable/baseline_star_24" />
 
+    <ImageView
+        android:id="@+id/ivAttachmentsSide"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:contentDescription="@string/title_accessibility_attachment"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/paddingEnd"
+        app:layout_constraintTop_toBottomOf="@id/ibFlagged"
+        app:srcCompat="@drawable/twotone_attachment_24"
+        app:tint="?android:attr/textColorSecondary" />
+
     <LinearLayout
         android:id="@+id/llMetadata"
         android:layout_width="0dp"

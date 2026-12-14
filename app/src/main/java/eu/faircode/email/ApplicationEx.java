@@ -1146,11 +1146,13 @@ public class ApplicationEx extends Application
         if (version < 2343)
             editor.putInt("viewport_height", 0);
 
-        if (version < 2345) {
+        if (version < 2347) {
             editor.putBoolean("compact", true);
             editor.putBoolean("cards", true);
             editor.putInt("view_padding", 1);
             editor.putInt("spacing", 0);
+            editor.putBoolean("preview", false);
+            editor.putBoolean("subject_italic", false);
         }
 
         if (version < BuildConfig.VERSION_CODE)
