@@ -6,6 +6,14 @@ An independent Android UI redesign of FairEmail, based on Marcel Bokhorst’s GP
 - [Inventory of the original menus and settings](docs/upstream-menu-inventory.md)
 - [Account setup and OAuth profiles](docs/provider-sign-in.md)
 
+## Preview
+
+These screenshots were captured from an isolated Android emulator with fictional accounts and messages. The demo enables Pro account colors; it contains no personal mailbox data.
+
+| Inbox | Navigation | Settings |
+| --- | --- | --- |
+| <img src="docs/screenshots/demo-inbox.png" width="270" alt="Compact inbox with fictional messages and colored account stripes"> | <img src="docs/screenshots/demo-navigation.png" width="270" alt="Navigation with a collapsed example account"> | <img src="docs/screenshots/demo-settings.png" width="270" alt="Task-based settings overview"> |
+
 Build a test APK with JDK 21, Android SDK 37.0, NDK 27.3.13750724 and CMake 3.22.1.
 
 ```sh
