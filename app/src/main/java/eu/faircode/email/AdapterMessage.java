@@ -2052,7 +2052,8 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             if (!compact || viewType == ViewType.THREAD || position == RecyclerView.NO_POSITION) {
                 card.setGroupCorners(true, true);
                 if (vwColor instanceof ViewMessageStripe)
-                    ((ViewMessageStripe) vwColor).setGroupCorners(true, true);
+                    ((ViewMessageStripe) vwColor).setGroupCorners(true,
+                            viewType != ViewType.THREAD || !properties.getValue("expanded", message.id));
                 if (groupGap != null)
                     groupGap.setVisibility(View.GONE);
                 return;
