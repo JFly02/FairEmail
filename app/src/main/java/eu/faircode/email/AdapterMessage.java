@@ -9446,6 +9446,9 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
     @NonNull
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = inflater.inflate(viewType, parent, false);
+        if (this.viewType == ViewType.THREAD && cards && viewType == R.layout.item_message_compact)
+            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(),
+                    Helper.dp2pixels(context, 4));
         if (align_header &&
                 (viewType == R.layout.item_message_compact ||
                         viewType == R.layout.item_message_normal)) {
