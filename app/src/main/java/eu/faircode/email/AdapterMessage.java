@@ -344,6 +344,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
     private SelectionTracker<Long> selectionTracker = null;
 
     private RecyclerView rv = null;
+    private boolean groupShapeRefreshPending;
     private Parcelable savedState = null;
 
     enum ViewType {UNIFIED, FOLDER, THREAD, SEARCH}
@@ -367,6 +368,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             CompoundButton.OnCheckedChangeListener,
             View.OnLayoutChangeListener {
         private ViewCardOptional card;
+        private View groupGap;
         private View view;
         private View header;
 
@@ -758,6 +760,7 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             super(itemView);
 
             card = itemView.findViewById(R.id.card);
+            groupGap = itemView.findViewById(R.id.vwMessageGap);
             view = itemView.findViewById(R.id.clItem);
             header = itemView.findViewById(R.id.inHeader);
 
@@ -2050,6 +2053,8 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
                 card.setGroupCorners(true, true);
                 if (vwColor instanceof ViewMessageStripe)
                     ((ViewMessageStripe) vwColor).setGroupCorners(true, true);
+                if (groupGap != null)
+                    groupGap.setVisibility(View.GONE);
                 return;
             }
 
@@ -2060,6 +2065,8 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             card.setGroupCorners(roundTop, roundBottom);
             if (vwColor instanceof ViewMessageStripe)
                 ((ViewMessageStripe) vwColor).setGroupCorners(roundTop, roundBottom);
+            if (groupGap != null)
+                groupGap.setVisibility(roundBottom ? View.GONE : View.VISIBLE);
         }
 
         private boolean sameDay(TupleMessageEx first, TupleMessageEx second) {
@@ -9172,6 +9179,33 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             }
         });
 
+        registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onChanged() {
+                scheduleGroupShapeRefresh();
+            }
+
+            @Override
+            public void onItemRangeChanged(int positionStart, int itemCount) {
+                scheduleGroupShapeRefresh();
+            }
+
+            @Override
+            public void onItemRangeInserted(int positionStart, int itemCount) {
+                scheduleGroupShapeRefresh();
+            }
+
+            @Override
+            public void onItemRangeRemoved(int positionStart, int itemCount) {
+                scheduleGroupShapeRefresh();
+            }
+
+            @Override
+            public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
+                scheduleGroupShapeRefresh();
+            }
+        });
+
         try {
             // https://issuetracker.google.com/issues/135628748
             Field mMainThreadExecutor = this.differ.getClass().getDeclaredField("mMainThreadExecutor");
@@ -9521,10 +9555,36 @@ public class AdapterMessage extends RecyclerView.Adapter<AdapterMessage.ViewHold
             }
     }
 
+    private void refreshGroupShape(ViewHolder holder) {
+        int position = holder.getBindingAdapterPosition();
+        if (position == RecyclerView.NO_POSITION || position >= differ.getItemCount())
+            return;
+        TupleMessageEx message = differ.getItem(position);
+        if (message != null)
+            holder.bindDayCorners(message, position);
+    }
+
+    private void scheduleGroupShapeRefresh() {
+        if (rv == null || groupShapeRefreshPending)
+            return;
+        groupShapeRefreshPending = true;
+        rv.post(() -> {
+            groupShapeRefreshPending = false;
+            if (rv == null)
+                return;
+            for (int i = 0; i < rv.getChildCount(); i++) {
+                RecyclerView.ViewHolder holder = rv.getChildViewHolder(rv.getChildAt(i));
+                if (holder instanceof ViewHolder)
+                    refreshGroupShape((ViewHolder) holder);
+            }
+        });
+    }
+
     @Override
     public void onViewAttachedToWindow(@NonNull ViewHolder holder) {
         // View will become visible (possibly without rebinding)
         //holder.cowner.start();
+        refreshGroupShape(holder);
     }
 
     @Override
